@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Folder, FolderOpen, Plus, SquarePen } from 'lucide-react'
 import type { Snapshot } from '../bridge.js'
 import { IconButton, leaf, type Action } from './controls.js'
@@ -18,11 +18,13 @@ function parentCaption(path: string, paths: string[]) {
 export function ProjectList({
   state,
   act,
-  newChat
+  newChat,
+  renderSession
 }: {
   state: Snapshot
   act: Action
   newChat: (path?: string) => void
+  renderSession: (chat: Snapshot['sessions'][number]) => ReactNode
 }) {
   const ui = useText(),
     [open, setOpen] = useState(true),
@@ -74,17 +76,7 @@ export function ProjectList({
                 </div>
                 {expanded && (
                   <div className="project-chats">
-                    {(all ? rows : rows.slice(0, 5)).map((s) => (
-                      <button
-                        key={s.id}
-                        title={s.title}
-                        aria-current={s.id === state.selected ? 'page' : undefined}
-                        disabled={state.busy}
-                        onClick={() => void act({ type: 'open', id: s.id })}
-                      >
-                        {s.title}
-                      </button>
-                    ))}
+                    {(all ? rows : rows.slice(0, 5)).map(renderSession)}
                     {!rows.length && <small>{ui('暂无项目会话')}</small>}
                     {rows.length > 5 && (
                       <button

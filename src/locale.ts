@@ -2,6 +2,22 @@ import type { Language } from './preferences.js'
 
 // Keys are the original interface copy. User messages, project names and file contents never pass through this catalog.
 const english: Record<string, string> = {
+  '更多会话操作':'More chat actions',
+  '会话操作':'Chat actions',
+  '分享会话':'Share chat',
+  '删除聊天':'Delete chat',
+  '修改名称':'Rename chat',
+  '会话名称':'Chat name',
+  '请输入会话名称':'Enter a chat name.',
+  '保存名称':'Save name',
+  '分享方式':'Share format',
+  '保存 Markdown':'Save Markdown',
+  '确认删除':'Confirm deletion',
+  '取消':'Cancel',
+  '确认删除「{title}」及其聊天记录？':'Delete “{title}” and its messages?',
+  '请先确认删除聊天':'Confirm deletion first.',
+  '此会话仍在运行，请结束后再删除':'Finish this chat’s run before deleting it.',
+  '分享文件包含已保存的消息。':'The file includes messages saved so far.',
   '单次普通调用输出上限（tokens）':'Output tokens per model call',
   '保存输出上限':'Save output limit',
   '单次输出上限须为正整数':'Enter a positive whole number for the output limit.',

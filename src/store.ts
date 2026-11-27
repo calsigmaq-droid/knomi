@@ -102,6 +102,24 @@ export class Store {
     this.db.prepare('UPDATE sessions SET pinned=1-pinned WHERE owner=? AND id=?').run(owner,id)
   }
 
+  renameSession(owner: string, id: string, rawTitle: string) {
+    const title = typeof rawTitle === 'string' ? rawTitle.trim() : ''
+    if (!title) throw new Error('请输入会话名称')
+    const result = this.db.prepare('UPDATE sessions SET title=? WHERE owner=? AND id=?').run(title, owner, id)
+    if (!result.changes) throw new Error('未找到会话')
+  }
+
+  // The caller includes these rows and any scheduled-task reference in the same transaction.
+  deleteSessionRows(owner: string, id: string) {
+    this.db.prepare('DELETE FROM messages WHERE owner=? AND session=?').run(owner, id)
+    const result = this.db.prepare('DELETE FROM sessions WHERE owner=? AND id=?').run(owner, id)
+    if (!result.changes) throw new Error('未找到会话')
+    this.db.prepare('DELETE FROM preferences WHERE key IN (?,?,?)').run(
+      'workspace/' + owner + '/' + id, 'permission/' + owner + '/' + id, 'context/' + owner + '/' + id
+    )
+    this.db.prepare("UPDATE preferences SET value='' WHERE key=? AND value=?").run('selected/' + owner, id)
+  }
+
   selectModel(owner: string, id: string, model: string) {
     this.db.prepare('UPDATE sessions SET model=? WHERE owner=? AND id=?').run(model,owner,id)
   }

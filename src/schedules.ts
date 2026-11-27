@@ -33,6 +33,12 @@ export class Schedules {
   private write(rows: Schedule[]) {
     this.store.setPref(this.key, JSON.stringify(rows))
   }
+  unlinkResult(owner: string, session: string) {
+    const rows = this.all()
+    const matches = (task: Schedule) => task.owner === owner && task.session === session
+    if (rows.some(task => matches(task) && task.status === '运行中')) throw new Error('此会话仍在运行，请结束后再删除')
+    if (rows.some(matches)) this.write(rows.map(task => matches(task) ? {...task, session: ''} : task))
+  }
   edit(owner: string, workspace: string, input: ScheduleInput, id?: string) {
     if (
       !input.name?.trim() ||

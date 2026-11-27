@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import { realpath, readFile, rename, writeFile } from 'node:fs/promises'
+import { open, realpath, readFile, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { decodeArchive, encodeArchive } from './archive.js'
 import { message, runAgent } from './agent.js'
 import { ConfigFile, keyFor } from './config.js'
 import { Store } from './store.js'
 import type { ImportCount } from './store.js'
-import type { Command, DesktopEvent, Snapshot, StepPreview } from './bridge.js'
+import type { Command, DesktopEvent, SessionTarget, Snapshot, StepPreview } from './bridge.js'
 import type { FileChange, Message, Profile } from './types.js'
 import { Workspace } from './workspace.js'
 import { profileForIdentity } from './auth.js'
@@ -189,8 +189,13 @@ export class Desktop {
     this.flight?.answer?.(false)
   }
   async stop() { this.cancel(); await this.pending }
+  private targetSession(target: SessionTarget) {
+    const session = target?.owner === this.owner && typeof target.id === 'string' ? this.store.session(this.owner, target.id) : undefined
+    if (!session) throw new Error('未找到会话')
+    return session
+  }
   async act(command: Command): Promise<string | undefined> {
-    if (this.flight && !['cancel','approve','collapseTools','browser','revealLibrary','settings','foldProject'].includes(command.type)) throw new Error('请先停止本轮生成')
+    if (this.flight && !['cancel','approve','collapseTools','browser','revealLibrary','settings','foldProject','shareSession','renameSession','deleteSession'].includes(command.type)) throw new Error('请先停止本轮生成')
     switch (command.type) {
       case 'new': this.store.setPref('selected/' + this.owner,''); break
       case 'settings': {
@@ -217,6 +222,24 @@ export class Desktop {
         else this.store.pin(this.owner,command.id)
         break
       case 'profile': this.switchTo(command.id); break
+      case 'renameSession': {
+        const session = this.targetSession(command.target)
+        this.store.renameSession(this.owner, session.id, command.title)
+        break
+      }
+      case 'deleteSession': {
+        const session = this.targetSession(command.target)
+        if (command.confirmed !== true) throw new Error('请先确认删除聊天')
+        if ([...this.traces.values()].some(t => t.owner === this.owner && t.session === session.id))
+          throw new Error('此会话仍在运行，请结束后再删除')
+        this.store.transaction(() => {
+          const path = this.store.pref('workspace/' + this.owner + '/' + session.id)
+          if (path) this.rememberProject(path)
+          this.schedules.unlinkResult(this.owner, session.id)
+          this.store.deleteSessionRows(this.owner, session.id)
+        })
+        break
+      }
       case 'createProfile': {
         const name = command.name.trim()
         if (!name || name.length > 80) throw new Error('请输入 1 至 80 个字符的档案名称')
@@ -245,14 +268,27 @@ export class Desktop {
       case 'memory':
         if (command.text.length > 8000) throw new Error('记忆最多 8000 字符')
         this.store.saveMemory(this.owner,this.workspace,command.text); return '记忆已保存'
+      case 'shareSession':
       case 'export': {
-        const data = this.store.archive(this.owner,command.scope,this.selected,command.message)
-        const name = 'knomi-' + command.scope + '-' + new Date().toISOString().slice(0,10) + '.' + command.format
-        const file = await this.io.saveArchive(command.format,name)
+        const shared = command.type === 'shareSession' ? this.targetSession(command.target) : undefined
+        const scope = command.type === 'export' ? command.scope : 'session'
+        const format = command.type === 'export' ? command.format : 'md'
+        const data = this.store.archive(this.owner,scope,shared?.id ?? this.selected,command.type === 'export' ? command.message : undefined)
+        if (shared) {
+          const transcript = data.profiles[0].sessions[0]
+          const pending = new Set([...this.traces.values()].filter(t => t.owner === this.owner && t.session === shared.id).map(t => t.reply.id))
+          transcript.messages = transcript.messages.filter(m => !pending.has(m.id))
+        }
+        const label = shared && Array.from(shared.title.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'-').trim()).slice(0,46).join('')
+        const name = 'knomi-' + (label || scope) + '-' + new Date().toISOString().slice(0,10) + '.' + format
+        const file = await this.io.saveArchive(format,name)
         if (!file) return
         const temp = file + '.' + randomUUID() + '.tmp'
-        await writeFile(temp,encodeArchive(data,command.format),{ mode: 0o600, flag: 'wx' })
-        await rename(temp,file)
+        const handle = await open(temp, 'wx', 0o600)
+        try {
+          try { await handle.writeFile(encodeArchive(data,format)) } finally { await handle.close() }
+          await rename(temp,file)
+        } finally { await rm(temp,{force:true}) }
         return '已导出至 ' + file
       }
       case 'import': {

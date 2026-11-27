@@ -2,6 +2,7 @@ import {LanguageContext,translator} from './language.js'
 import {appMessage} from '../locale.js'
 import {SettingsPage,type SettingsTab} from './settings.js'
 import {ProjectList} from './projects.js'
+import {SessionRow,SessionMenu,SessionDialog,type RowMenu,type ChatDialog} from './session-actions.js'
 import {BrowserPane} from './browser-pane.js'
 import type {PublicPage} from '../web-types.js'
 import { Fragment,useCallback, useEffect, useRef, useState } from 'react'
@@ -11,8 +12,8 @@ import {usePaneLayout} from './pane-layout.js'
 import { createRoot } from 'react-dom/client'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { ArrowDownToLine, ArrowUp, BookOpen, Check, ChevronDown, ChevronRight, ChevronsUpDown, Circle, Code2, Copy,
-  Database, FileCode2, FolderClosed, FolderOpen, FolderTree, HardDrive, MessageSquare, PanelLeft, Pin,
+import { ArrowDownToLine, ArrowUp, BookOpen, Check, ChevronDown, ChevronRight, ChevronsUpDown, Code2, Copy,
+  Database, FileCode2, FolderClosed, FolderOpen, FolderTree, HardDrive, MessageSquare, PanelLeft,
   Plus, Search, Settings2, SlidersHorizontal, Square, Terminal, Waypoints, X,Layers,CalendarClock,Globe,FolderArchive,Paperclip,ShieldCheck,PanelBottomClose,PanelBottomOpen,Image as ImageIcon } from 'lucide-react'
 import type { Command, Snapshot } from '../bridge.js'
 import { IconButton, leaf, Mark, Modal } from './controls.js'
@@ -30,6 +31,9 @@ function App() {
   const language=s?.settings.language??'zh-CN'
   const ui=translator(language)
   const [panel,setPanel] = useState<Panel>()
+  const [rowMenu,setRowMenu] = useState<RowMenu>()
+  const [chatDialog,setChatDialog] = useState<ChatDialog>()
+  const closeRowMenu = useCallback(() => setRowMenu(undefined), [])
   const [notice,setNotice] = useState('')
   const [text,setText] = useState('')
   const [page,setPage]=useState<'chat'|'skills'|'tasks'|'settings'>('chat')
@@ -122,14 +126,18 @@ function App() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {showModels(false);setAddMenu(false);setTree(false)}
-      if (panel || s?.busy || !(e.metaKey || e.ctrlKey)) return
+      if (panel || chatDialog || s?.busy || !(e.metaKey || e.ctrlKey)) return
       if (e.key === ',') {e.preventDefault();setSettingsTab('general');setModelShortcut(false);setPage('settings')}
       if (e.key.toLowerCase() === 'k') { e.preventDefault(); setPanel('search') }
       if (e.key.toLowerCase() === 'n') { e.preventDefault();setPage('chat'); void act({ type: 'new' }); setText('') }
     }
     window.addEventListener('keydown',key)
     return () => window.removeEventListener('keydown',key)
-  },[s?.busy,panel,act])
+  },[s?.busy,panel,chatDialog,act])
+  useEffect(()=>{
+    if(rowMenu && (!rowMenu.anchor.isConnected || rowMenu.target.owner!==s?.profile.id)) setRowMenu(undefined)
+    if(chatDialog && (chatDialog.target.owner!==s?.profile.id || !s?.sessions.some(chat=>chat.id===chatDialog.target.id))) setChatDialog(undefined)
+  },[s?.profile.id,s?.sessions,rowMenu,chatDialog,collapsed])
   if (!s) return <main className="loading"><span className="wordmark">knomi</span>{notice || ui("正在打开工作区…")}</main>
   const state = s
   const busy = state.busy || sending
@@ -143,10 +151,17 @@ function App() {
     if (await act({ type: 'send',text,attachments,skill:skill?.id })) {setText('');setAttachments([]);setSkill(undefined);setAddMenu(false)}
     setSending(false)
   }
-  const row = (session: Snapshot['sessions'][number]) => <div className={'session-row' + (session.id === state.selected ? ' selected' : '')} key={session.id}>
-    <button disabled={busy} onClick={() => {setPage('chat');void act({ type: 'open',id: session.id })}} title={session.title}><Circle size={6}/><span>{session.title}</span></button>
-    <IconButton label={session.pinned ? ui("取消置顶") : ui("置顶会话")} disabled={busy} onClick={() => void act({ type: 'pin',id: session.id })}><Pin size={13}/></IconButton>
-  </div>
+  const row = (chat: Snapshot['sessions'][number], project:boolean) => <SessionRow key={chat.id} chat={chat} owner={state.profile.id}
+    project={project} selected={chat.id===state.selected} busy={busy} expandedId={rowMenu?.anchor.id} act={act} openMenu={setRowMenu}/>
+  const runningChat = (id:string) => (state.busy && state.selected===id) || state.schedules.some(t=>t.status==='运行中'&&t.session===id)
+  const dialogChat = chatDialog?.target.owner===state.profile.id ? state.sessions.find(chat=>chat.id===chatDialog.target.id) : undefined
+  const closeChatDialog = () => {
+    const anchor=chatDialog?.anchor
+    setChatDialog(undefined)
+    requestAnimationFrame(()=>{
+      if(!document.querySelector('dialog[open]')) (anchor?.isConnected?anchor:compose.current)?.focus({preventScroll:true})
+    })
+  }
   const hour = new Date().getHours()
   const greeting = hour < 6 ? ui("夜深了") : hour < 11 ? ui("早上好") : hour < 14 ? ui("中午好") : hour < 18 ? ui("下午好") : ui("晚上好")
   async function useSkill(chosen:Skill) {
@@ -245,15 +260,15 @@ function App() {
         <button className={page==='tasks'?'active':''} onClick={()=>setPage(page==='tasks'?'chat':'tasks')}><CalendarClock/>{ui("定时任务")}</button>
         <button disabled={busy} onClick={() => popup('data')}><Database/>{ui("聊天记录")}</button></nav>
       <div className="history"><button className="group-label" onClick={() => showPins(!pins)}>{ui("已置顶")}{pins ? <ChevronDown/> : <ChevronRight/>}</button>
-        {pins && (s.sessions.some(c => c.pinned) ? s.sessions.filter(c => c.pinned).map(row) : <p className="empty-history">{ui("暂无置顶会话")}</p>)}
-        <ProjectList key={s.profile.id} state={s} act={act} newChat={async path=>{
+        {pins && (s.sessions.some(c => c.pinned) ? s.sessions.filter(c => c.pinned).map(chat=>row(chat,false)) : <p className="empty-history">{ui("暂无置顶会话")}</p>)}
+        <ProjectList key={s.profile.id} state={s} act={act} renderSession={chat=>row(chat,true)} newChat={async path=>{
           if(!await act({type:'projectChat',path}))return
           const next=await api.state()
           if(!path&&next.selected===s.selected&&next.workspace===s.workspace)return
           setPage('chat');setText('');setSkill(undefined);setAttachments([])
         }}/>
         <button className="group-label recent" onClick={() => showRecent(!recent)}>{ui("最近对话")}{recent ? <ChevronDown/> : <ChevronRight/>}</button>
-        {recent && (s.sessions.some(c => !c.pinned) ? s.sessions.filter(c => !c.pinned).map(row) : <p className="empty-history">{ui("暂无最近会话")}</p>)}
+        {recent && (s.sessions.some(c => !c.pinned) ? s.sessions.filter(c => !c.pinned).map(chat=>row(chat,false)) : <p className="empty-history">{ui("暂无最近会话")}</p>)}
       </div>
       <div className="sidebar-foot"><button className="account" disabled={busy} aria-label={ui("切换账号")} onClick={() => popup('account')}>
         <span className="avatar">{Array.from(s.profile.name)[0]}</span><span><b>{s.profile.name}</b><small>{s.profile.id === 'me' ? ui("本地账号") : ui("账号档案")}</small></span><ChevronsUpDown size={13}/></button>
@@ -279,10 +294,16 @@ function App() {
               <TurnProgress steps={turn.steps} active={!!live} preview={live?.preview} download={downloadMessage}/>
               {turn.answers.filter(m=>!live||m.text||(!live.preview&&!turn.steps.length)).map(bubble)}</Fragment>
           })}</div></section><section className="bottom-compose">{editor}{shortcuts}</section>
-      </>}</div>{drawer&&(drawer==='browser'||library)&&panes.separator('detailWidth')}{drawer==='browser'?<BrowserPane page={browserPage} setPage={setBrowserPage} covered={!!panel||!!s.approval||models||addMenu||tree||panes.dragging} zoom={s.settings.zoom}
+      </>}</div>{drawer&&(drawer==='browser'||library)&&panes.separator('detailWidth')}{drawer==='browser'?<BrowserPane page={browserPage} setPage={setBrowserPage} covered={!!panel||!!chatDialog||!!rowMenu||!!s.approval||models||addMenu||tree||panes.dragging} zoom={s.settings.zoom}
         close={()=>setDrawer(undefined)} report={setNotice}/>:drawer&&library&&<Inspector view={library} file={drawer==='file'?file:undefined} close={()=>setDrawer(undefined)}/>}</div>}
     </main>
     {panel && <Panels key={panel} panel={panel} state={s} act={act} close={() => setPanel(undefined)} notice={displayNotice}/>}
+    {rowMenu && rowMenu.target.owner===s.profile.id && !chatDialog && !panel && !s.approval &&
+      <SessionMenu menu={rowMenu} running={runningChat(rowMenu.target.id)} close={closeRowMenu} choose={operation=>{
+        setNotice('');setChatDialog({operation,target:rowMenu.target,anchor:rowMenu.anchor});closeRowMenu()
+      }}/>}
+    {chatDialog && dialogChat && <SessionDialog key={chatDialog.operation+':'+chatDialog.target.id} dialog={chatDialog} chat={dialogChat}
+      running={runningChat(dialogChat.id)} notice={displayNotice} act={act} close={closeChatDialog}/>}
     {s.approval && <Modal title={ui("确认文件修改")} close={() => void act({ type: 'approve',id: s.approval!.id,allow: false })}>
       <h3><Code2/>{s.approval.path}</h3>
       {s.approval.before !== null && <><h4>{ui("原内容")}</h4><pre className="diff old">{s.approval.before}</pre></>}
@@ -290,7 +311,7 @@ function App() {
       <footer><button className="secondary" onClick={() => void act({ type: 'approve',id: s.approval!.id,allow: false })}>{ui("拒绝修改")}</button>
         <button className="primary" onClick={() => void act({ type: 'approve',id: s.approval!.id,allow: true })}><Check/>{ui("允许写入")}</button></footer>
     </Modal>}
-    {notice && !panel && <div className="toast" role="status">{displayNotice}<IconButton label={ui("关闭通知")} onClick={() => setNotice('')}><X size={13}/></IconButton></div>}
+    {notice && !panel && !chatDialog && <div className="toast" role="status">{displayNotice}<IconButton label={ui("关闭通知")} onClick={() => setNotice('')}><X size={13}/></IconButton></div>}
   </div></LanguageContext.Provider>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

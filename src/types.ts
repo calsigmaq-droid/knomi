@@ -1,6 +1,6 @@
 export const AGENT_ID = 'knomi' as const
 import type { Attachment } from './features.js'
-export const VERSION = '0.5.0'
+export const VERSION = '0.6.0'
 
 export interface Profile {
   id: string

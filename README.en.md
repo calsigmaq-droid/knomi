@@ -81,6 +81,8 @@ For instance, save “When adding an archive field, verify that older conversati
 
 ## Conversations you can hand off
 
+Hover over a chat in **Projects**, **Pinned** or **Recent chats** to reveal its pin and **…** buttons. Hover over or click **…** and choose **Share chat → Save Markdown** to share that conversation as a file that knomi can import again. The same menu lets you rename or delete the chat. The deletion dialog names the chat and requires a separate **Confirm deletion** action.
+
 Export one message below its bubble, one conversation from the top bar, or a profile or entire device from **Chat history**. The Markdown contains a human-readable transcript and a plaintext data section for re-import. JSON works well for programmatic migration. Native knomi archives preserve message IDs, attachments and activity. Merges deduplicate messages; importing a separate copy preserves conflicting versions.
 
 The same import dialog accepts **text conversations** from other applications. Unzip the downloaded export and select the JSON file.

@@ -27,12 +27,16 @@ export interface Snapshot {
   context?:ContextInfo
   approval?: FileChange & { id: string }
 }
+export interface SessionTarget { owner: string; id: string }
 export type Command =
   | { type: 'new' | 'workspace' | 'detach' | 'cancel' }
   | { type:'settings'; patch:Partial<AppSettings> }
   | { type:'projectChat'; path?:string }
   | { type:'foldProject'; path:string }
   | { type: 'open' | 'pin' | 'model' | 'profile'; id: string }
+  | { type: 'shareSession'; target: SessionTarget }
+  | { type: 'renameSession'; target: SessionTarget; title: string }
+  | { type: 'deleteSession'; target: SessionTarget; confirmed: true }
   | { type: 'createProfile'; name: string }
   | { type: 'mergeMe'; target: string }
   | { type: 'memory'; text: string }
