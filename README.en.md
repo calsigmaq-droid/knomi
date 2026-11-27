@@ -25,7 +25,15 @@ npm ci
 npm start
 ```
 
-The first launch opens the local **me** profile. Select a workspace, choose **Map project** below the composer, add an area of interest and send. The built-in Skill can produce and persist a baseline graph in local demo mode. Connect a model for open-ended coding conversations.
+### Start your first conversation
+
+When you first open knomi, you can start chatting with the local **me** profile without signing up. Click **Choose workspace** in the message box and select the project folder you want to explore. For a first run, select **Local demo**, click **Map project**, then send the message. When the scan finishes, open **Project graph** to see where the program starts and how its components connect.
+
+![The knomi chat screen with workspace and model selectors in the message box and the Project graph button below](docs/images/start-using.png)
+
+### Connect a model API
+
+To ask open-ended questions about the code, connect your own model API.
 
 1. Open **Settings → Model configuration**. Choose a DeepSeek preset or add an OpenAI-compatible Chat Completions endpoint.
 2. Enter the API base URL, model ID and your own API key. For DeepSeek, use `https://api.deepseek.com` with a model such as `deepseek-flash`. Include a `/v1` prefix if your gateway requires it.
