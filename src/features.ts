@@ -64,8 +64,11 @@ export interface LibraryView {
   files: LibraryFile[]
 }
 export interface ContextInfo {
+  toolContext?: {olderTokens:number;olderResults:number;latestResults:number;pagedResults:number}
   model?: string
   measured?: boolean
+  inputTokens?:number
+  outputTokens?:number
   used: number
   limit: number
   reserve: number

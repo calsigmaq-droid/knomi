@@ -2,7 +2,7 @@
   "version": 1,
   "defaultModel": "demo",
   "models": [
-    { "id": "deepseek", "model": "deepseek-flash", "baseURL": "https://api.deepseek.com", "apiKey": "", "contextWindow": 200000 },
-    { "id": "deepseek-pro", "model": "deepseek-v4-pro", "baseURL": "https://api.deepseek.com", "apiKey": "", "contextWindow": 200000 }
+    { "id": "deepseek", "model": "deepseek-flash", "baseURL": "https://api.deepseek.com", "apiKey": "", "contextWindow": 300000 },
+    { "id": "deepseek-pro", "model": "deepseek-v4-pro", "baseURL": "https://api.deepseek.com", "apiKey": "", "contextWindow": 300000 }
   ]
 }

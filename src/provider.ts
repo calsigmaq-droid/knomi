@@ -1,8 +1,7 @@
 import { keyFor, loopback } from './config.js'
 import type { Completion, ModelConfig, ToolCall, WireMessage } from './types.js'
 import { resolveTools, type ToolSelection } from './offered-tools.js'
-import { outputReserve } from './context.js'
-import {DEFAULT_CONTEXT_WINDOW} from './limits.js'
+import {DEFAULT_CONTEXT_WINDOW,DEFAULT_OUTPUT_TOKENS} from './limits.js'
 
 /** A transport chunk can split a code point, an SSE line, or a tool argument. */
 export async function readCompletion(body: ReadableStream<Uint8Array>, onText: (delta: string) => void, onReasoning?: (delta:string)=>void): Promise<Completion> {
@@ -77,7 +76,7 @@ export async function requestModel(model: ModelConfig, messages: WireMessage[], 
   const response = await fetch(model.baseURL + '/chat/completions',{
     method: 'POST', redirect: 'error', signal: AbortSignal.any([signal,AbortSignal.timeout(180000)]),
     headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) },
-    body: JSON.stringify({ model: model.model, messages, stream: true, max_tokens:Math.min(outputLimit??Infinity,outputReserve(model.contextWindow??DEFAULT_CONTEXT_WINDOW)),
+    body: JSON.stringify({ model: model.model, messages, stream: true, max_tokens:Math.min(outputLimit??DEFAULT_OUTPUT_TOKENS,(model.contextWindow??DEFAULT_CONTEXT_WINDOW)-1),
       ...(tools.length ? { tools } : {}),
       ...(url.origin === 'https://api.deepseek.com' ? { thinking: { type: 'disabled' }, stream_options:{include_usage:true} } : {}) })
   })

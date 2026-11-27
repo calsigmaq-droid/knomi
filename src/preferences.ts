@@ -1,6 +1,8 @@
+import {DEFAULT_OUTPUT_TOKENS} from './limits.js'
 export type Language = 'zh-CN' | 'en'
 export interface AppSettings {
   maxModelSteps: number
+  maxOutputTokens: number
   language: Language
   theme: 'system' | 'light' | 'dark'
   zoom: number
@@ -24,7 +26,8 @@ export function nextZoom(current:number,action:ZoomAction){
 }
 
 export const defaults: Readonly<AppSettings> = {
-  maxModelSteps: 1000,
+  maxModelSteps: 2000,
+  maxOutputTokens: DEFAULT_OUTPUT_TOKENS,
   language: 'zh-CN',
   theme: 'system',
   zoom: 100,
@@ -36,6 +39,8 @@ export function updateSettings(current: AppSettings, patch: Partial<AppSettings>
   const next = { ...current, ...patch }
   if (!Number.isSafeInteger(next.maxModelSteps) || next.maxModelSteps < 1)
     throw new Error('每轮调用上限须为正整数')
+  if (!Number.isSafeInteger(next.maxOutputTokens) || next.maxOutputTokens < 1)
+    throw new Error('单次输出上限须为正整数')
   if (
     !['zh-CN', 'en'].includes(next.language) ||
     !['system', 'light', 'dark'].includes(next.theme) ||

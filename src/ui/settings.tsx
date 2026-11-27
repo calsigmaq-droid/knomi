@@ -32,7 +32,9 @@ export function SettingsPage({
   const ui = useText(),
     prefs = state.settings
   const [limit, setLimit] = useState(String(prefs.maxModelSteps))
+  const [outputLimit, setOutputLimit] = useState(String(prefs.maxOutputTokens))
   useEffect(() => setLimit(String(prefs.maxModelSteps)), [prefs.maxModelSteps])
+  useEffect(() => setOutputLimit(String(prefs.maxOutputTokens)), [prefs.maxOutputTokens])
   const save = (patch: Partial<AppSettings>) => act({ type: 'settings', patch })
   return (
     <section className="manage-page settings-page">
@@ -126,6 +128,16 @@ export function SettingsPage({
                 >
                   <Check />
                 </IconButton>
+              </div>
+            </form>
+            <form className="settings-row" onSubmit={async e=>{
+              e.preventDefault()
+              await save({maxOutputTokens:Number(outputLimit)})
+            }}>
+              <label htmlFor="output-limit">{ui('单次普通调用输出上限（tokens）')}</label>
+              <div className="setting-input">
+                <input id="output-limit" type="number" required min={1} step={1} value={outputLimit} onChange={e=>setOutputLimit(e.target.value)}/>
+                <IconButton label={ui('保存输出上限')} type="submit" disabled={outputLimit===String(prefs.maxOutputTokens)}><Check/></IconButton>
               </div>
             </form>
             <label className="settings-row">

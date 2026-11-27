@@ -89,7 +89,8 @@ A teammate can merge a knomi archive into their own local profile, select their 
 
 ## Desktop features
 
-- **Context at a glance.** The default context window is **200,000 tokens**, configurable per model. Hover over or focus the ring beside the model selector to see usage, capacity and percentage. knomi distinguishes API-reported usage from estimates. The provider determines the model's actual supported window.
+- **Context at a glance.** The default window is **300,000 tokens**. In **Settings → General**, set model steps per turn (default **2,000**) and output tokens per ordinary call (default **20,000**). The ring next to the model selector distinguishes API-reported usage from estimates. The provider determines the actual window and output capabilities.
+- **Tool results in long tasks.** The newest tool batch is sent in full when it fits. Earlier batches use bounded receipts, and the agent can retrieve exact ranges from the local conversation. Oversized fresh results can also be paged. [Design and references](docs/tool-context.md)
 - **A readable transcript.** Tool calls, intermediate step notes and displayable reasoning supplied by the provider share a bounded, scrollable activity area. It collapses when the final answer is ready and can be reopened.
 - **Resizable workbench.** Drag the dividers on either side of the conversation. Use `⌘ +`, `⌘ −` and `⌘ 0` to zoom in, zoom out and reset on macOS. Use `Ctrl` on Windows and Linux. These shortcuts also work while the embedded webpage has focus.
 - **Scoped work.** Preview file changes, choose one of three permission modes, attach a Markdown Skill, and select, drop or paste files and images. File tools operate inside the selected workspace and its project library.

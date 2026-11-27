@@ -67,7 +67,9 @@ try {
   await wait(async () => (await window.knomi.state()).foldedProjects.length === 1)
   assert.ok(await win.locator('.history .session-row').filter({ hasText: '无工程的聊天' }).isVisible())
   await button('设置').click()
-  assert.equal(await win.locator('#step-limit').inputValue(), '1000')
+  assert.equal(await win.locator('#step-limit').inputValue(), '2000')
+  assert.equal(await win.getByLabel('单次普通调用输出上限（tokens）').inputValue(),'20000')
+  await win.locator('#output-limit').fill('12000');await button('保存输出上限').click()
   await win.locator('#step-limit').fill('27')
   await button('保存上限').click()
   await win.getByLabel('界面语言').selectOption('en')
@@ -78,10 +80,10 @@ try {
   await button('Dark').click()
   await wait(() => document.documentElement.dataset.theme === 'dark')
   await win.getByRole('tab', { name: 'General' }).click()
-  await win.locator('#step-limit').fill('1000')
+  await win.locator('#step-limit').fill('2000')
   await button('Save limit').click()
   await group.getByTitle(rootA, { exact: true }).click()
-  await wait(async () => (await window.knomi.state()).settings.maxModelSteps === 1000)
+  await wait(async () => (await window.knomi.state()).settings.maxModelSteps === 2000)
   await shot('v03-settings.png')
   await group.getByTitle(rootA, { exact: true }).click()
   await win.locator('#step-limit').fill('27')
@@ -117,6 +119,7 @@ try {
   assert.equal(await win.locator('html').getAttribute('data-theme'), 'dark')
   const persisted = await win.evaluate(() => window.knomi.state())
   assert.equal(persisted.settings.maxModelSteps, 27)
+  assert.equal(persisted.settings.maxOutputTokens,12000)
   assert.equal(persisted.settings.zoom, 110)
   assert.deepEqual(persisted.foldedProjects, [rootA])
   assert.equal(await win.getByTitle(rootA, { exact: true }).getAttribute('aria-expanded'), 'false')
@@ -126,7 +129,7 @@ try {
   await win.getByRole('heading', { name: '设置', exact: true }).waitFor()
   assert.deepEqual(errors, [])
   console.log(
-    'PASS · default 1000, persisted settings, English/Chinese UI, dark theme, send shortcut and legacy project grouping'
+    'PASS · default 2,000 steps and 20,000 output tokens, persisted settings, English/Chinese UI, dark theme, send shortcut and legacy project grouping'
   )
 } finally {
   await app?.close().catch(() => {})

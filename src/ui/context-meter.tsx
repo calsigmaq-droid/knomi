@@ -62,6 +62,11 @@ export function ContextMeter({ state }: { state: Snapshot }) {
           {description.split(' · ')[0]} · {number.format(Math.round(pct * 10) / 10)}%
         </span>
         {matches && last.covered > 0 && <span>{ui('已压缩 {count} 轮', { count: last.covered })}</span>}
+        {matches && !!last.toolContext?.olderResults && <span>{ui('早期工具批次约 {tokens} tokens',{tokens:number.format(last.toolContext.olderTokens)})}</span>}
+        {matches && !!last.toolContext?.pagedResults && <span>{ui('本批 {count} 条结果可分页回读',{count:last.toolContext.pagedResults})}</span>}
+        {matches && last.measured && last.inputTokens!==undefined && last.outputTokens!==undefined &&
+          <span>{ui('输入 {input} · 输出 {output}',{input:number.format(last.inputTokens),output:number.format(last.outputTokens)})}</span>}
+        {matches && <span>{ui('本次输出额度 {tokens} tokens',{tokens:number.format(last.reserve)})}</span>}
       </span>
     </span>
   )

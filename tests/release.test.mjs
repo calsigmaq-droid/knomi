@@ -12,9 +12,9 @@ import { Desktop } from '../dist/desktop.js'
 import { decodeArchive, encodeArchive } from '../dist/archive.js'
 import { Store } from '../dist/store.js'
 const example = { id: 'fixture', model: 'example', baseURL: 'http://127.0.0.1:9000', apiKey: '' }
-test('200k is inherited, custom windows are retained, and both platforms normalize browser zoom keys', () => {
-  assert.equal(DEFAULT_CONTEXT_WINDOW, 200000)
-  assert.equal(validateModel(example).contextWindow, 200000)
+test('300k is inherited, custom windows are retained, and both platforms normalize browser zoom keys', () => {
+  assert.equal(DEFAULT_CONTEXT_WINDOW, 300000)
+  assert.equal(validateModel(example).contextWindow, 300000)
   assert.equal(validateModel({ ...example, contextWindow: 32768 }).contextWindow, 32768)
   for (const [platform, mod] of [
     ['darwin', { meta: true }],

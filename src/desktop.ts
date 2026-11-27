@@ -64,7 +64,12 @@ export class Desktop {
     this.schedules=new Schedules(this.store,(task,signal)=>this.runScheduled(task,signal),()=>this.refresh())
   }
   private get selected() { return this.store.pref('selected/' + this.owner) }
-  get settings():AppSettings {return updateSettings({...defaults},JSON.parse(this.store.pref('appSettings','{}')))}
+  get settings():AppSettings {
+    const stored=JSON.parse(this.store.pref('appSettings','{}'))
+    // v0.4 saved the entire settings object, including the then-default step ceiling.
+    if(stored.maxOutputTokens===undefined&&stored.maxModelSteps===1000)stored.maxModelSteps=defaults.maxModelSteps
+    return updateSettings({...defaults},stored)
+  }
   private projectPaths(sessions=this.store.navigationSessions(this.owner)):string[] {
     return [...new Set([...sessions.map(s=>s.workspace),this.store.pref('workspace/'+this.owner+'/draft'),...JSON.parse(this.store.pref('projects/'+this.owner,'[]'))].filter(Boolean))]
   }
@@ -127,11 +132,14 @@ export class Desktop {
     let sequence=0,lastPaint=0,savedAt=Date.now(),hasCheckpoint=false
     const visible=()=>this.owner===owner&&this.selected===session
     const append=(text:string,activity?:Message['activity'])=>{
-      this.store.putMessage(owner,session,{...message(turn,started,++sequence,'tool',text),...(activity?{activity}:{})})
+      const entry={...message(turn,started,++sequence,'tool',text),...(activity?{activity}:{})}
+      this.store.putMessage(owner,session,entry)
       if(visible())this.refresh()
+      return entry.id
     }
     return {
       onTool:(text:string)=>append(text),
+      lookupToolResult:(args:unknown)=>this.store.toolResult(owner,session,args),
       onActivity:(kind:'reasoning'|'progress',text:string)=>append(text,kind),
       onPreview:(next?:StepPreview)=>{
         trace.preview=next
@@ -305,7 +313,7 @@ export class Desktop {
       const session = this.selected || this.store.createSession(owner,Array.from(prompt.split('\n')[0]).slice(0,46).join(''),modelId).id
       this.store.setPref('selected/' + owner,session)
       this.store.setPref(this.workspaceKey,folder)
-      const history = this.store.messages(owner,session)
+      const history = this.store.messages(owner,session,'model')
       this.store.setPref('permission/'+owner+'/'+session,permission)
       this.store.putMessage(owner,session,{...message(turn,started,0,'user',prompt),...(attachments.length?{attachments}:{}),...(skill?{skill:skill.name}:{})})
       this.store.putMessage(owner,session,{ ...draft, state: 'interrupted', text: '上次生成中断。' })
@@ -327,7 +335,7 @@ export class Desktop {
     const contextKey='context/'+owner+'/'+session
     const prefs=this.settings
     this.pending = runAgent({ prompt, history, model, memory: this.store.memory(owner,folder),library,skill,attachments,
-      maxModelSteps:prefs.maxModelSteps,language:prefs.language,
+      maxModelSteps:prefs.maxModelSteps,maxOutputTokens:prefs.maxOutputTokens,language:prefs.language,
       web:prefs.webAccess?new WebResearch(p=>{if(this.owner===owner&&this.selected===session){this.io.reader?.(p);this.io.emit({kind:'browserPage',page:p})}},()=>this.io.visibleURL?.()??''):undefined,
       context:JSON.parse(this.store.pref(contextKey,'null'))??undefined,...trace,
       workspace: folder ? new Workspace(folder,this.dir) : undefined, signal: flight.controller.signal, approve,
@@ -366,7 +374,7 @@ export class Desktop {
       if(task.skill&&!skill) throw new Error('任务使用的 Skill 已卸载')
       const prefs=this.settings
       await runAgent({prompt:task.prompt,history:[],model,skill,memory:this.store.memory(owner,task.workspace),signal,
-        maxModelSteps:prefs.maxModelSteps,language:prefs.language,web:prefs.webAccess?new WebResearch():undefined,
+        maxModelSteps:prefs.maxModelSteps,maxOutputTokens:prefs.maxOutputTokens,language:prefs.language,web:prefs.webAccess?new WebResearch():undefined,
         workspace:task.workspace?new Workspace(task.workspace,this.dir):undefined,library:task.workspace?new ProjectLibrary(this.dir,task.workspace):undefined,
         approve:async change=>{
           if(task.permission==='full'||(task.permission==='assist'&&change.scope==='library')) return true

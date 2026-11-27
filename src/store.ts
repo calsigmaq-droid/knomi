@@ -106,8 +106,10 @@ export class Store {
     this.db.prepare('UPDATE sessions SET model=? WHERE owner=? AND id=?').run(model,owner,id)
   }
 
-  messages(owner: string, id: string): Message[] {
-    return this.db.prepare('SELECT id,turn,started,position,at,role,state,text,extras FROM messages WHERE owner=? AND session=? ORDER BY started,turn,position,at,id')
+  messages(owner: string, id: string, projection:'transcript'|'model'='transcript'): Message[] {
+    const text=projection==='model'?"CASE WHEN role='tool' THEN substr(substr(text,1,240),1,instr(substr(text,1,240)||char(10),char(10))-1) ELSE text END":'text'
+    const filter=projection==='model'?" AND (role!='tool' OR json_extract(extras,'$.activity') IS NULL)":''
+    return this.db.prepare(`SELECT id,turn,started,position,at,role,state,${text} AS text,extras FROM messages WHERE owner=? AND session=?${filter} ORDER BY started,turn,position,at,id`)
       .all(owner,id).map(({extras,...row})=>({...row,...JSON.parse(String(extras))})) as Message[]
   }
 
@@ -120,6 +122,31 @@ export class Store {
 
   memory(owner: string, workspace: string) {
     return this.db.prepare('SELECT text FROM memories WHERE owner=? AND workspace=?').get(owner,workspace)?.text as string ?? ''
+  }
+
+  toolResult(owner:string,session:string,input:unknown) {
+    if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('无效的工具记录查询')
+    const {ref,query='',offset=0,limit}=input as {ref?:string;query?:string;offset?:number;limit?:number}
+    const cap=ref?16000:16
+    const take=limit??(ref?6000:8)
+    if((ref!==undefined&&(typeof ref!=='string'||!ref||ref.length>180||query!==''))||typeof query!=='string'||query.length>240||
+      !Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(take)||take<1||take>cap)throw new Error('无效的工具记录查询')
+    const scope="owner=? AND session=? AND role='tool' AND json_extract(extras,'$.activity') IS NULL"
+    if(ref){
+      const row=this.db.prepare('SELECT text FROM messages WHERE '+scope+' AND id=?').get(owner,session,ref)
+      if(!row)throw new Error('找不到这条工具记录')
+      const trace=String(row.text),split=trace.indexOf('\n'),output=split<0?trace:trace.slice(split+1)
+      if(offset>output.length)throw new Error('无效的工具记录查询')
+      let end=Math.min(output.length,offset+take)
+      // Keep an emoji intact on advertised page boundaries.
+      if(end<output.length&&end>offset&&/[\uD800-\uDBFF]/.test(output.charAt(end-1)))end++
+      return JSON.stringify({ref,label:trace.slice(0,split<0?240:Math.min(split,240)),total:output.length,offset,
+        nextOffset:end<output.length?end:null,text:output.slice(offset,end)})
+    }
+    const rows=this.db.prepare(`SELECT id AS ref,substr(text,1,min(240,instr(text||char(10),char(10))-1)) AS label
+      FROM messages WHERE ${scope} AND text NOT GLOB 'read_tool_result*' AND (?='' OR instr(lower(text),lower(?)))
+      ORDER BY started DESC,turn DESC,position DESC,id LIMIT ? OFFSET ?`).all(owner,session,query,query,take+1,offset)
+    return JSON.stringify({results:rows.slice(0,take),offset,nextOffset:rows.length>take?offset+take:null})
   }
 
   saveMemory(owner: string, workspace: string, text: string) {

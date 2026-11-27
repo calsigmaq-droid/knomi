@@ -45,8 +45,13 @@ const webDefinitions: ToolDefinition[] = [
     }
   }
 ]
-export function offeredTools(workspace: boolean, web: boolean): ToolDefinition[] {
-  return [...(workspace ? toolDefinitions : []), ...(web ? webDefinitions : [])]
+const recordLookup:ToolDefinition={type:'function',function:{
+  name:'read_tool_result',
+  description:'Find exact stored tool outputs in this chat. With ref, read a page (offset and limit in UTF-16 characters). Without ref, search output or tool/path by query and list matching record refs (offset and limit in records). Works after restart.',
+  parameters:{type:'object',additionalProperties:false,properties:{ref:{type:'string'},query:{type:'string',description:'Optional search term for listing records.'},offset:{type:'integer',minimum:0},limit:{type:'integer',minimum:1,description:'Read: defaults to 6000 characters, up to 16000. Search: defaults to 8 records, up to 16.'}}}
+}}
+export function offeredTools(workspace: boolean, web: boolean,lookup=false): ToolDefinition[] {
+  return [...(workspace ? toolDefinitions : []), ...(web ? webDefinitions : []),...(lookup?[recordLookup]:[])]
 }
 export type ToolSelection = boolean | ToolDefinition[]
 export const resolveTools = (selection: ToolSelection): ToolDefinition[] =>

@@ -2,6 +2,15 @@ import type { Language } from './preferences.js'
 
 // Keys are the original interface copy. User messages, project names and file contents never pass through this catalog.
 const english: Record<string, string> = {
+  '单次普通调用输出上限（tokens）':'Output tokens per model call',
+  '保存输出上限':'Save output limit',
+  '单次输出上限须为正整数':'Enter a positive whole number for the output limit.',
+  '无效的工具记录查询':'Invalid tool record lookup.',
+  '找不到这条工具记录':'Tool record not found in this chat.',
+  '早期工具批次约 {tokens} tokens':'Earlier tool batches: about {tokens} tokens',
+  '本批 {count} 条结果可分页回读':'Paged results in this batch: {count}',
+  '输入 {input} · 输出 {output}':'Input {input} · output {output}',
+  '本次输出额度 {tokens} tokens':'Output allowance: {tokens} tokens',
   '调整侧栏宽度':'Resize sidebar',
   '项目根':'Project root',
   '包含':'Contains',

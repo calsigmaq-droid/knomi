@@ -54,7 +54,7 @@ test('preferences survive restart and existing workspace bindings stay account-s
   assert.deepEqual(d.state().projects, [])
   d.store.close()
 })
-test('default turn can finish on the 1000th model step; bounded context keeps complete tool pairs', async (t) => {
+test('default turn can finish on the 2000th model step; bounded context keeps complete tool pairs', async (t) => {
   let calls = 0,
     maxMessages = 0
   t.mock.method(globalThis, 'fetch', async (_url, opts) => {
@@ -66,7 +66,7 @@ test('default turn can finish on the 1000th model step; bounded context keeps co
     for (let i = 0; i < req.messages.length; i++)
       if (req.messages[i].role === 'tool')
         assert.equal(req.messages[i - 1].tool_calls[0].id, req.messages[i].tool_call_id)
-    return calls < 1000
+    return calls < 2000
       ? useTool('id-' + calls, 'browser_read', { offset: 0 })
       : reply({ content: 'complete' }, 'stop')
   })
@@ -92,7 +92,7 @@ test('default turn can finish on the 1000th model step; bounded context keeps co
     onTool() {}
   })
   assert.equal(result, 'complete')
-  assert.equal(calls, 1000)
+  assert.equal(calls, 2000)
   assert.ok(maxMessages < 100)
 })
 test('foreground and scheduled turns both honor the configured limit', async (t) => {
@@ -103,15 +103,18 @@ test('foreground and scheduled turns both honor the configured limit', async (t)
   await mkdir(project)
   const d = new Desktop(data, { emit() {}, chooseFolder: async () => project })
   let calls = 0
-  t.mock.method(globalThis, 'fetch', async () => useTool('f' + ++calls, 'list_files', { path: '.' }))
+  t.mock.method(globalThis, 'fetch', async (_url,options) => {
+    assert.equal(JSON.parse(options.body).max_tokens,calls<3?700:800)
+    return useTool('f' + ++calls, 'list_files', { path: '.' })
+  })
   await d.act({ type: 'workspace' })
   await d.act({ type: 'saveModel', config: model })
-  await d.act({ type: 'settings', patch: { maxModelSteps: 3, webAccess: false } })
+  await d.act({ type: 'settings', patch: { maxModelSteps: 3, maxOutputTokens:700, webAccess: false } })
   await d.act({ type: 'send', text: 'first' })
   for (let i = 0; i < 300 && d.state().busy; i++) await delay(10)
   assert.equal(calls, 3)
   assert.match(d.state().messages.at(-1).text, /单轮 3 次/)
-  await d.act({ type: 'settings', patch: { maxModelSteps: 2 } })
+  await d.act({ type: 'settings', patch: { maxModelSteps: 2, maxOutputTokens:800 } })
   await d.act({
     type: 'saveSchedule',
     task: {

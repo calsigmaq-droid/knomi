@@ -132,7 +132,7 @@ async function zoom(key, guest = false) {
 }
 try {
   await start()
-  assert.equal(await win.getByRole('meter').getAttribute('aria-valuemax'), '200000')
+  assert.equal(await win.getByRole('meter').getAttribute('aria-valuemax'), '300000')
   const side = await win.locator('aside').boundingBox()
   await resize('调整侧栏宽度', 42)
   await eventually(async () => Math.abs((await state()).settings.sidebarWidth - side.width - 42) <= 2)
@@ -181,7 +181,7 @@ try {
   await button('关闭').click()
   await button('打开模型设置').click()
   await win.getByRole('combobox', { name: '模型配置', exact: true }).selectOption('+')
-  assert.equal(await win.getByLabel('上下文窗口（tokens）').inputValue(), '200000')
+  assert.equal(await win.getByLabel('上下文窗口（tokens）').inputValue(), '300000')
   await win.getByLabel('配置名称').fill('local-test')
   await win.getByLabel('模型 ID').fill('fixture')
   await win.getByLabel('API 地址').fill('http://127.0.0.1:' + server.address().port + '/v1')
@@ -272,7 +272,7 @@ try {
     await shot('readme-graph-detail.png', win.locator('.inspector'))
   }
   console.log(
-    'PASS · whole-window and guest zoom, persistent dividers, 200K ring, bounded live trace, automatic collapse and restored activity'
+    'PASS · whole-window and guest zoom, persistent dividers, 300K ring, bounded live trace, automatic collapse and restored activity'
   )
 } finally {
   release()
