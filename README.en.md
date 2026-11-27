@@ -4,6 +4,10 @@
 
 **Know me. Know my work.** knomi is a desktop coding agent that keeps project knowledge on your machine.
 
+| Developer | Contact email |
+| --- | --- |
+| **caishiqian** | **[2509600157@qq.com](mailto:2509600157@qq.com)** |
+
 On your first day in a repository, you ask, “Where does this program start?” A month later, the question is, “Why do we still support that old archive format?” You can trace the first answer through the code. The second often lives in the head of the person who made the decision. knomi gives both answers a place on the same workbench.
 
 The name comes from *know me*. Our ambition is an agent that can build on the relationships you have verified, the investigations you have done, and the preferences you choose to keep. Pair with it to read code, delegate a scoped change under your team's rules, or ask it to teach you an unfamiliar module. Your notes, selected Skills and permissions shape the role.
@@ -112,7 +116,5 @@ scripts/, docs/            Build, distribution, design notes and screenshots
 | `npm run package` | Package the current OS and architecture. Targets also accept `win32 x64`, `linux x64` or `darwin arm64` |
 
 The main process owns SQLite, model connections, file tools and scheduling. The renderer accesses them through an isolated preload bridge. Set `KNOMI_HOME` to use a separate data directory for study or testing. The repository includes design notes in Chinese on [architecture and storage](docs/knomi-v1.md), [the project workbench](docs/knomi-v0.2-design.md) and [settings and web tools](docs/knomi-v0.3.md).
-
-**Developer** · caishiqian　 **Contact me** · [2509600157@qq.com](mailto:2509600157@qq.com)
 
 Original knomi work is available under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for dependencies and reference material.
