@@ -1,13 +1,20 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Folder, FolderOpen, Plus, SquarePen } from 'lucide-react'
 import type { Snapshot } from '../bridge.js'
 import { IconButton, leaf, type Action } from './controls.js'
 import { useText } from './language.js'
+import { MoreActions } from './session-actions.js'
+import type { ProjectMenu } from './project-actions.js'
 
-function parentCaption(path: string, paths: string[]) {
-  const parents = (p: string) => p.split(/[\\/]/).filter(Boolean).slice(0, -1)
-  const parts = parents(path),
-    others = paths.filter((p) => p !== path && leaf(p) === leaf(path)).map(parents)
+function parentCaption(path: string, paths: string[], label: (path: string) => string) {
+  const matches = paths.filter((p) => p !== path && label(p) === label(path))
+  const sameLeaf = matches.every((p) => leaf(p) === leaf(path))
+  const split = (p: string) => {
+    const parts = p.split(/[\\/]/).filter(Boolean)
+    return sameLeaf ? parts.slice(0, -1) : parts
+  }
+  const parts = split(path),
+    others = matches.map(split)
   if (!others.length) return ''
   for (let count = 1; count <= parts.length; count++) {
     const suffix = parts.slice(-count).join('/')
@@ -19,17 +26,22 @@ export function ProjectList({
   state,
   act,
   newChat,
-  renderSession
+  renderSession,
+  openMenu,
+  expandedMenuId
 }: {
   state: Snapshot
   act: Action
   newChat: (path?: string) => void
   renderSession: (chat: Snapshot['sessions'][number]) => ReactNode
+  openMenu: (menu: ProjectMenu) => void
+  expandedMenuId?: string
 }) {
   const ui = useText(),
     [open, setOpen] = useState(true),
     [more, setMore] = useState<string[]>([])
   const groups = new Map<string, Snapshot['sessions']>()
+  const label = (path: string) => state.projectAliases[path] || leaf(path) || path
   for (const path of state.projects) groups.set(path, [])
   for (const s of state.sessions) groups.get(s.workspace)?.push(s)
   return (
@@ -49,11 +61,11 @@ export function ProjectList({
         ) : (
           Array.from(groups, ([path, rows]) => {
             const expanded = !state.foldedProjects.includes(path),
-              name = leaf(path) || path,
+              name = label(path),
               all = more.includes(path),
-              caption = parentCaption(path, state.projects)
+              caption = parentCaption(path, state.projects, label)
             return (
-              <div key={path} className="project-group">
+              <div key={path} className="project-group" data-project-path={path}>
                 <div className="project-line">
                   <button
                     title={path}
@@ -73,6 +85,12 @@ export function ProjectList({
                   >
                     <SquarePen size={13} />
                   </IconButton>
+                  <ProjectMore
+                    owner={state.profile.id}
+                    path={path}
+                    expandedId={expandedMenuId}
+                    open={openMenu}
+                  />
                 </div>
                 {expanded && (
                   <div className="project-chats">
@@ -93,5 +111,28 @@ export function ProjectList({
           })
         ))}
     </section>
+  )
+}
+
+function ProjectMore({
+  owner,
+  path,
+  expandedId,
+  open
+}: {
+  owner: string
+  path: string
+  expandedId?: string
+  open: (menu: ProjectMenu) => void
+}) {
+  const id = useId(),
+    ui = useText()
+  return (
+    <MoreActions
+      trigger={id}
+      expanded={expandedId === id}
+      label={ui('更多项目操作')}
+      show={(anchor, keyboard) => open({ target: { owner, path }, anchor, keyboard })}
+    />
   )
 }

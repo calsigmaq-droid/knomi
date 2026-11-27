@@ -10,6 +10,7 @@ export interface Snapshot {
   sessions: (Session & { pinned: number; workspace:string })[]
   settings: AppSettings
   projects: string[]
+  projectAliases: Record<string,string>
   foldedProjects: string[]
   selected: string
   messages: Message[]
@@ -28,11 +29,14 @@ export interface Snapshot {
   approval?: FileChange & { id: string }
 }
 export interface SessionTarget { owner: string; id: string }
+export interface ProjectTarget { owner: string; path: string }
 export type Command =
   | { type: 'new' | 'workspace' | 'detach' | 'cancel' }
   | { type:'settings'; patch:Partial<AppSettings> }
   | { type:'projectChat'; path?:string }
   | { type:'foldProject'; path:string }
+  | { type:'renameProject'; target:ProjectTarget; name:string }
+  | { type:'deleteProject'; target:ProjectTarget; confirmed:true; sessionIds:string[] }
   | { type: 'open' | 'pin' | 'model' | 'profile'; id: string }
   | { type: 'shareSession'; target: SessionTarget }
   | { type: 'renameSession'; target: SessionTarget; title: string }

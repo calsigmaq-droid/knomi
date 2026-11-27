@@ -18,6 +18,7 @@ import { IconButton, leaf } from './controls.js'
 import type { Action } from './controls.js'
 
 const kinds = { project: '项目根', component: '组件', entry: '入口', dependency: '依赖' }
+const nodeSize = {width: 145, height: 47}
 function Canvas({ graph }: { graph: ProjectGraph }) {
   const ui=useText()
 
@@ -48,7 +49,7 @@ function Canvas({ graph }: { graph: ProjectGraph }) {
       const layout = new dagre.graphlib.Graph()
       layout.setGraph({ rankdir: direction, nodesep: 18, ranksep: 42, marginx: 12, marginy: 12 })
       layout.setDefaultEdgeLabel(() => ({}))
-      for (const n of visible) layout.setNode(n.id, { width: 145, height: 47 })
+      for (const n of visible) layout.setNode(n.id, { ...nodeSize })
       for (const e of links) layout.setEdge(e.from, e.to)
       dagre.layout(layout)
       const extent = layout.graph()
@@ -58,7 +59,9 @@ function Canvas({ graph }: { graph: ProjectGraph }) {
     return {
       nodes: visible.map((n) => ({
         id: n.id,
-        position: { x: layout.node(n.id).x - 72, y: layout.node(n.id).y - 23 },
+        initialWidth: nodeSize.width,
+        initialHeight: nodeSize.height,
+        position: { x: layout.node(n.id).x - nodeSize.width / 2, y: layout.node(n.id).y - nodeSize.height / 2 },
         sourcePosition: direction === 'TB' ? Position.Bottom : Position.Right,
         targetPosition: direction === 'TB' ? Position.Top : Position.Left,
         className: 'kg-node kg-' + n.kind + (n.id === current.id ? ' focused' : ''),

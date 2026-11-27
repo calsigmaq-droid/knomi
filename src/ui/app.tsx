@@ -3,6 +3,7 @@ import {appMessage} from '../locale.js'
 import {SettingsPage,type SettingsTab} from './settings.js'
 import {ProjectList} from './projects.js'
 import {SessionRow,SessionMenu,SessionDialog,type RowMenu,type ChatDialog} from './session-actions.js'
+import {ProjectActionMenu,ProjectDialog,type ProjectMenu,type ProjectDialogState} from './project-actions.js'
 import {BrowserPane} from './browser-pane.js'
 import type {PublicPage} from '../web-types.js'
 import { Fragment,useCallback, useEffect, useRef, useState } from 'react'
@@ -31,8 +32,8 @@ function App() {
   const language=s?.settings.language??'zh-CN'
   const ui=translator(language)
   const [panel,setPanel] = useState<Panel>()
-  const [rowMenu,setRowMenu] = useState<RowMenu>()
-  const [chatDialog,setChatDialog] = useState<ChatDialog>()
+  const [rowMenu,setRowMenu] = useState<({kind:'chat'}&RowMenu)|({kind:'project'}&ProjectMenu)>()
+  const [chatDialog,setChatDialog] = useState<({kind:'chat'}&ChatDialog)|({kind:'project'}&ProjectDialogState)>()
   const closeRowMenu = useCallback(() => setRowMenu(undefined), [])
   const [notice,setNotice] = useState('')
   const [text,setText] = useState('')
@@ -53,10 +54,12 @@ function App() {
   const scroll = useRef<HTMLDivElement>(null)
   const stayAtEnd = useRef(true)
   const refreshId = useRef(0)
+  const workspaceSwitch=useRef<{owner:string;path:string} | undefined>(undefined)
   const load = useCallback(async () => {
     const seq = ++refreshId.current
     const next = await api.state()
     if (seq === refreshId.current) setState(next)
+    return next
   },[])
   useEffect(() => {
     const cleanup = api.subscribe(e => {
@@ -87,21 +90,37 @@ function App() {
     return () => clearTimeout(timer)
   },[notice])
   const act = useCallback(async (command: Command) => {
+    const switching=command.type==='workspace'&&s?.selected&&s.workspace?{owner:s.profile.id,path:s.workspace}:undefined
+    if(switching)workspaceSwitch.current=switching
     try {
       setNotice('')
       const result = await api.act(command)
       if(command.type==='open') setPage('chat')
       if (result) setNotice(result)
-      await load()
+      const next=await load()
+      if(switching && workspaceSwitch.current===switching && (next.selected||next.profile.id!==switching.owner||next.workspace===switching.path)) workspaceSwitch.current=undefined
       return true
     } catch (e) {
+      if(switching&&workspaceSwitch.current===switching) workspaceSwitch.current=undefined
       setNotice((e as Error).message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/,''))
+      if(command.type==='deleteProject')await load().catch(()=>{})
       return false
     }
-  },[load])
+  },[load,s?.selected,s?.workspace,s?.profile.id])
+  const newChat=useCallback(async()=>{
+    if(await act({type:'new'})){
+      setPage('chat');setText('');setSkill(undefined);setAttachments([])
+      requestAnimationFrame(()=>compose.current?.focus())
+    }
+  },[act])
   const panes=usePaneLayout(s?.settings,collapsed,page==='chat'&&!!drawer,act)
   useEffect(() => {
-    setText('');setSkill(undefined);setAttachments([]);setAddMenu(false); showModels(false); stayAtEnd.current = true
+    const from=workspaceSwitch.current
+    const keepDraft=from&&s?.profile.id===from.owner&&!s.selected&&s.workspace&&s.workspace!==from.path
+    workspaceSwitch.current=undefined
+    if(keepDraft){setPage('chat');setPanel(undefined)}
+    else {setText('');setSkill(undefined);setAttachments([])}
+    setAddMenu(false); showModels(false); stayAtEnd.current = true
     if (!panel) compose.current?.focus()
   },[s?.profile.id,s?.selected])
   useEffect(()=>{libraryEpoch.current++;setLibrary(undefined);setDrawer(d=>d==='browser'?d:undefined);setFile(undefined);setTree(false)},[s?.workspace,s?.profile.id])
@@ -129,15 +148,15 @@ function App() {
       if (panel || chatDialog || s?.busy || !(e.metaKey || e.ctrlKey)) return
       if (e.key === ',') {e.preventDefault();setSettingsTab('general');setModelShortcut(false);setPage('settings')}
       if (e.key.toLowerCase() === 'k') { e.preventDefault(); setPanel('search') }
-      if (e.key.toLowerCase() === 'n') { e.preventDefault();setPage('chat'); void act({ type: 'new' }); setText('') }
+      if (e.key.toLowerCase() === 'n') { e.preventDefault();void newChat() }
     }
     window.addEventListener('keydown',key)
     return () => window.removeEventListener('keydown',key)
-  },[s?.busy,panel,chatDialog,act])
+  },[s?.busy,panel,chatDialog,newChat])
   useEffect(()=>{
     if(rowMenu && (!rowMenu.anchor.isConnected || rowMenu.target.owner!==s?.profile.id)) setRowMenu(undefined)
-    if(chatDialog && (chatDialog.target.owner!==s?.profile.id || !s?.sessions.some(chat=>chat.id===chatDialog.target.id))) setChatDialog(undefined)
-  },[s?.profile.id,s?.sessions,rowMenu,chatDialog,collapsed])
+    if(chatDialog && (chatDialog.target.owner!==s?.profile.id || (chatDialog.kind==='chat'?!s?.sessions.some(chat=>chat.id===chatDialog.target.id):!s?.projects.includes(chatDialog.target.path)))) setChatDialog(undefined)
+  },[s?.profile.id,s?.sessions,s?.projects,rowMenu,chatDialog,collapsed])
   if (!s) return <main className="loading"><span className="wordmark">knomi</span>{notice || ui("正在打开工作区…")}</main>
   const state = s
   const busy = state.busy || sending
@@ -152,9 +171,10 @@ function App() {
     setSending(false)
   }
   const row = (chat: Snapshot['sessions'][number], project:boolean) => <SessionRow key={chat.id} chat={chat} owner={state.profile.id}
-    project={project} selected={chat.id===state.selected} busy={busy} expandedId={rowMenu?.anchor.id} act={act} openMenu={setRowMenu}/>
+    project={project} selected={chat.id===state.selected} busy={busy} expandedId={rowMenu?.anchor.id} act={act} openMenu={m=>setRowMenu({...m,kind:'chat'})}/>
   const runningChat = (id:string) => (state.busy && state.selected===id) || state.schedules.some(t=>t.status==='运行中'&&t.session===id)
-  const dialogChat = chatDialog?.target.owner===state.profile.id ? state.sessions.find(chat=>chat.id===chatDialog.target.id) : undefined
+  const runningProject=(path:string)=>state.sessions.some(c=>c.workspace===path&&runningChat(c.id))
+  const dialogChat = chatDialog?.kind==='chat'&&chatDialog.target.owner===state.profile.id ? state.sessions.find(chat=>chat.id===chatDialog.target.id) : undefined
   const closeChatDialog = () => {
     const anchor=chatDialog?.anchor
     setChatDialog(undefined)
@@ -211,8 +231,10 @@ function App() {
       {addMenu&&<><button className="menu-dismiss" aria-label={ui("收起添加菜单")} onClick={()=>setAddMenu(false)}/><div className="model-menu add-menu">
       <button onClick={()=>void addFiles(api.pick('files'))}><Paperclip/>{ui("添加文件")}</button><button onClick={()=>void addFiles(api.pick('folder'))}><FolderOpen/>{ui("添加文件夹")}</button><hr/>
       {state.skills.map(sk=><button key={sk.id} onClick={()=>void useSkill(sk)}><Layers/>{sk.name}</button>)}</div></>}</div>
-      <button className="folder-picker" disabled={busy} onClick={() => void act({ type: 'workspace' })} title={state.workspace || ui("选择工作区")}>
-      <FolderOpen size={16}/><span>{state.workspace ? leaf(state.workspace) : ui("选择工作区")}</span></button>
+      <div className="workspace-chip"><button type="button" className="folder-picker" disabled={busy} onClick={() => void act({ type: 'workspace' })} title={state.workspace || ui("选择工作区")}>
+        <FolderOpen size={16}/><span>{state.workspace ? leaf(state.workspace)||state.workspace : ui("选择工作区")}</span></button>
+        {!state.selected&&state.workspace&&<IconButton label={ui('解除项目关联')} className="workspace-clear" disabled={busy} onClick={()=>void act({type:'detach'})}><X size={13}/></IconButton>}
+      </div>
       <label className="permission-picker"><ShieldCheck size={14}/><select aria-label={ui("执行权限")} value={s.permission} disabled={busy} onChange={e=>void act({type:'permission',value:e.target.value as Permission})}>
         {Object.entries(permissionNames).map(([v,n])=><option key={v} value={v}>{ui(n)}</option>)}</select></label>
       <div className="model-cluster"><ContextMeter state={s}/><div className="model-wrap"><button className="model-picker" aria-label={ui("选择模型")} aria-expanded={models} disabled={busy} onClick={() => {showModels(!models);setAddMenu(false)}}>
@@ -252,7 +274,7 @@ function App() {
   return <LanguageContext.Provider value={language}><div className={'shell' + (collapsed ? ' collapsed' : '')+(panes.dragging?' resizing':'')} style={panes.style}>
     {!collapsed && <aside>
       <div className="window-space"/><div className="brand"><Waypoints strokeWidth={2.1}/><span className="wordmark">knomi</span></div>
-      <nav><button disabled={busy} className={!selected&&page==='chat' ? 'active' : ''} onClick={() => {setPage('chat');void act({ type: 'new' }); setText('');setSkill(undefined);setAttachments([]);compose.current?.focus() }}><Plus/>{ui("新对话")}</button>
+      <nav><button disabled={busy} className={!selected&&page==='chat' ? 'active' : ''} onClick={() => void newChat()}><Plus/>{ui("新对话")}</button>
         <button disabled={busy} onClick={() => popup('search')}><Search/>{ui("搜索会话")}</button>
         <button disabled={busy} onClick={() => popup('workspace')}><FolderClosed/>{ui("工作区")}</button>
         <button disabled={busy} onClick={() => popup('memory')}><BookOpen/>{ui("记忆")}</button>
@@ -261,7 +283,8 @@ function App() {
         <button disabled={busy} onClick={() => popup('data')}><Database/>{ui("聊天记录")}</button></nav>
       <div className="history"><button className="group-label" onClick={() => showPins(!pins)}>{ui("已置顶")}{pins ? <ChevronDown/> : <ChevronRight/>}</button>
         {pins && (s.sessions.some(c => c.pinned) ? s.sessions.filter(c => c.pinned).map(chat=>row(chat,false)) : <p className="empty-history">{ui("暂无置顶会话")}</p>)}
-        <ProjectList key={s.profile.id} state={s} act={act} renderSession={chat=>row(chat,true)} newChat={async path=>{
+        <ProjectList key={s.profile.id} state={s} act={act} renderSession={chat=>row(chat,true)} expandedMenuId={rowMenu?.anchor.id}
+          openMenu={m=>setRowMenu({...m,kind:'project'})} newChat={async path=>{
           if(!await act({type:'projectChat',path}))return
           const next=await api.state()
           if(!path&&next.selected===s.selected&&next.workspace===s.workspace)return
@@ -298,12 +321,16 @@ function App() {
         close={()=>setDrawer(undefined)} report={setNotice}/>:drawer&&library&&<Inspector view={library} file={drawer==='file'?file:undefined} close={()=>setDrawer(undefined)}/>}</div>}
     </main>
     {panel && <Panels key={panel} panel={panel} state={s} act={act} close={() => setPanel(undefined)} notice={displayNotice}/>}
-    {rowMenu && rowMenu.target.owner===s.profile.id && !chatDialog && !panel && !s.approval &&
+    {rowMenu && rowMenu.target.owner===s.profile.id && !chatDialog && !panel && !s.approval && (rowMenu.kind==='chat'?
       <SessionMenu menu={rowMenu} running={runningChat(rowMenu.target.id)} close={closeRowMenu} choose={operation=>{
-        setNotice('');setChatDialog({operation,target:rowMenu.target,anchor:rowMenu.anchor});closeRowMenu()
-      }}/>}
-    {chatDialog && dialogChat && <SessionDialog key={chatDialog.operation+':'+chatDialog.target.id} dialog={chatDialog} chat={dialogChat}
+        setNotice('');setChatDialog({kind:'chat',operation,target:rowMenu.target,anchor:rowMenu.anchor});closeRowMenu()
+      }}/>:<ProjectActionMenu menu={rowMenu} running={runningProject(rowMenu.target.path)} close={closeRowMenu} choose={operation=>{
+        setNotice('');setChatDialog({kind:'project',operation,target:rowMenu.target,anchor:rowMenu.anchor});closeRowMenu()
+      }}/>)}
+    {chatDialog?.kind==='chat' && dialogChat && <SessionDialog key={chatDialog.operation+':'+chatDialog.target.id} dialog={chatDialog} chat={dialogChat}
       running={runningChat(dialogChat.id)} notice={displayNotice} act={act} close={closeChatDialog}/>}
+    {chatDialog?.kind==='project'&&chatDialog.target.owner===s.profile.id&&s.projects.includes(chatDialog.target.path)&&
+      <ProjectDialog key={chatDialog.operation+':'+chatDialog.target.path} dialog={chatDialog} state={s} running={runningProject(chatDialog.target.path)} notice={displayNotice} act={act} close={closeChatDialog}/>}
     {s.approval && <Modal title={ui("确认文件修改")} close={() => void act({ type: 'approve',id: s.approval!.id,allow: false })}>
       <h3><Code2/>{s.approval.path}</h3>
       {s.approval.before !== null && <><h4>{ui("原内容")}</h4><pre className="diff old">{s.approval.before}</pre></>}

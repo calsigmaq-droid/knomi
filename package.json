@@ -1,6 +1,6 @@
 {
   "name": "knomi",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A local desktop coding agent with durable project graphs, developer memory and portable conversations.",
   "author": {
     "name": "caishiqian",
@@ -18,8 +18,8 @@
     "start": "npm run build && electron .",
     "example:graph": "npm run build && node scripts/use-graph.mjs",
     "package:source": "node scripts/source-release.mjs",
-    "test": "npm run build && node --disable-warning=ExperimentalWarning --test tests/core.test.mjs tests/features.test.mjs tests/settings.test.mjs tests/release.test.mjs tests/tool-context.test.mjs tests/session-actions.test.mjs",
-    "test:desktop": "npm run build && node tests/desktop.mjs && node tests/workbench.mjs && node --disable-warning=ExperimentalWarning tests/preferences-desktop.mjs && node tests/layout-desktop.mjs && node --disable-warning=ExperimentalWarning tests/session-actions-desktop.mjs",
+    "test": "npm run build && node --disable-warning=ExperimentalWarning --test tests/core.test.mjs tests/features.test.mjs tests/settings.test.mjs tests/release.test.mjs tests/tool-context.test.mjs tests/session-actions.test.mjs tests/project-lifecycle.test.mjs",
+    "test:desktop": "npm run build && node tests/desktop.mjs && node tests/workbench.mjs && node --disable-warning=ExperimentalWarning tests/preferences-desktop.mjs && node tests/layout-desktop.mjs && node --disable-warning=ExperimentalWarning tests/session-actions-desktop.mjs && node tests/project-lifecycle-desktop.mjs",
     "package": "npm run build && node scripts/package.mjs"
   },
   "devDependencies": {

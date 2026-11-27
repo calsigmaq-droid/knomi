@@ -99,6 +99,8 @@ A teammate can merge a knomi archive into their own local profile, select their 
 
 ## Desktop features
 
+- **Optional project binding.** A global **New chat** starts without a project and appears in **Recent chats** after sending. A chat started from a project row preselects its directory. Before sending, hover over the workspace picker and use **×** to detach it. Choosing a different folder from a bound conversation opens a new chat with your unsent draft; the previous conversation stays with its original project.
+- **Sidebar project management.** Use **…** on a project row to change its display name for this profile. The composer continues to show the actual directory name. The deletion dialog shows the directory and number of linked chats. Confirmation removes the project and its chats from this profile while keeping source files, project knowledge and memory.
 - **Context at a glance.** The default window is **300,000 tokens**. In **Settings → General**, set model steps per turn (default **2,000**) and output tokens per ordinary call (default **20,000**). The ring next to the model selector distinguishes API-reported usage from estimates. The provider determines the actual window and output capabilities.
 - **Tool results in long tasks.** The newest tool batch is sent in full when it fits. Earlier batches use bounded receipts, and the agent can retrieve exact ranges from the local conversation. Oversized fresh results can also be paged. [Design and references](docs/tool-context.md)
 - **A readable transcript.** Tool calls, intermediate step notes and displayable reasoning supplied by the provider share a bounded, scrollable activity area. It collapses when the final answer is ready and can be reopened.

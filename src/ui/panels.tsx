@@ -114,7 +114,7 @@ function WorkspacePanel({ state, act }: Props) {
 
   return <><h3><HardDrive/>{ui("当前工作区")}</h3><p className="path">{state.workspace || ui("尚未选择文件夹")}</p>
     <div className="button-row"><button className="secondary" onClick={() => void act({ type: 'workspace' })}><FolderOpen/>{state.workspace ? ui("更换文件夹") : ui("选择文件夹")}</button>
-    {state.workspace && <button className="text-button" onClick={() => void act({ type: 'detach' })}>{ui("移除关联")}</button>}</div>
+    {state.workspace && !state.selected && <button className="text-button" onClick={() => void act({ type: 'detach' })}>{ui("移除关联")}</button>}</div>
     {state.workspace && <p className="muted"><FileText size={14}/>{ui(" 项目说明文件 · KNOMI.md")}</p>}</>
 }
 export function Panels({ panel,notice,...props }: Props & { panel: Panel; notice: string }) {

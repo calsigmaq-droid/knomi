@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Circle, Download, Ellipsis, FileText, Pencil, Pin, Share2, Trash2 } from 'lucide-react'
 import type { SessionTarget, Snapshot } from '../bridge.js'
@@ -7,10 +7,12 @@ import { useText } from './language.js'
 
 type Chat = Snapshot['sessions'][number]
 type Operation = 'share' | 'rename' | 'delete'
-export interface RowMenu {
-  target: SessionTarget
+export interface MenuAnchor {
   anchor: HTMLButtonElement
   keyboard: boolean
+}
+export interface RowMenu extends MenuAnchor {
+  target: SessionTarget
 }
 export interface ChatDialog {
   target: SessionTarget
@@ -73,42 +75,57 @@ export function SessionRow({
       >
         <Pin size={13} />
       </IconButton>
-      <IconButton
-        id={trigger}
-        label={ui('更多会话操作')}
-        aria-haspopup="menu"
-        aria-expanded={expanded}
-        aria-controls={expanded ? trigger + '-menu' : undefined}
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse') show(e.currentTarget, false)
-        }}
-        onClick={(e) => show(e.currentTarget, e.detail === 0)}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault()
-            show(e.currentTarget, true)
-          }
-        }}
-      >
-        <Ellipsis size={16} />
-      </IconButton>
+      <MoreActions trigger={trigger} expanded={expanded} label={ui('更多会话操作')} show={show} />
     </div>
   )
 }
 
-export function SessionMenu({
-  menu,
-  running,
-  close,
-  choose
+export function MoreActions({
+  trigger,
+  expanded,
+  label,
+  show
 }: {
-  menu: RowMenu
-  running: boolean
-  close: () => void
-  choose: (operation: Operation) => void
+  trigger: string
+  expanded: boolean
+  label: string
+  show: (button: HTMLButtonElement, keyboard: boolean) => void
 }) {
-  const ui = useText(),
-    ref = useRef<HTMLDivElement>(null)
+  return (
+    <IconButton
+      id={trigger}
+      label={label}
+      aria-haspopup="menu"
+      aria-expanded={expanded}
+      aria-controls={expanded ? trigger + '-menu' : undefined}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') show(e.currentTarget, false)
+      }}
+      onClick={(e) => show(e.currentTarget, e.detail === 0)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault()
+          show(e.currentTarget, true)
+        }
+      }}
+    >
+      <Ellipsis size={16} />
+    </IconButton>
+  )
+}
+
+export function SidebarMenu({
+  menu,
+  label,
+  close,
+  children
+}: {
+  menu: MenuAnchor
+  label: string
+  close: () => void
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
   const { anchor, keyboard } = menu
   useLayoutEffect(() => {
     const el = ref.current!
@@ -181,7 +198,7 @@ export function SessionMenu({
       ref={ref}
       id={anchor.id + '-menu'}
       role="menu"
-      aria-label={ui('会话操作')}
+      aria-label={label}
       className="chat-menu"
       onKeyDown={(e) => {
         if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
@@ -197,6 +214,26 @@ export function SessionMenu({
         items[next]?.focus()
       }}
     >
+      {children}
+    </div>,
+    document.body
+  )
+}
+
+export function SessionMenu({
+  menu,
+  running,
+  close,
+  choose
+}: {
+  menu: RowMenu
+  running: boolean
+  close: () => void
+  choose: (op: Operation) => void
+}) {
+  const ui = useText()
+  return (
+    <SidebarMenu menu={menu} label={ui('会话操作')} close={close}>
       <button role="menuitem" onClick={() => choose('share')}>
         <Share2 />
         {ui('分享会话')}
@@ -216,8 +253,7 @@ export function SessionMenu({
         <Trash2 />
         {ui('删除聊天')}
       </button>
-    </div>,
-    document.body
+    </SidebarMenu>
   )
 }
 

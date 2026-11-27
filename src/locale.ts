@@ -2,6 +2,22 @@ import type { Language } from './preferences.js'
 
 // Keys are the original interface copy. User messages, project names and file contents never pass through this catalog.
 const english: Record<string, string> = {
+  '解除项目关联':'Detach project',
+  '只有新会话可以解除项目关联':'Only a new chat can detach its workspace.',
+  '会话已切换，请重新选择项目':'The chat changed. Choose the workspace again.',
+  '项目操作':'Project actions',
+  '更多项目操作':'More project actions',
+  '修改项目名称':'Rename project',
+  '请输入项目显示名称':'Enter a project display name.',
+  '侧栏显示名称':'Sidebar display name',
+  '删除项目':'Delete project',
+  '请先确认删除项目':'Confirm project deletion first.',
+  '确认删除项目':'Confirm project deletion',
+  '关联会话已变化，请重新确认':'The linked chats changed. Review and confirm again.',
+  '项目中有会话正在运行，请结束后再删除':'Finish the running project chats before deleting this project.',
+  '删除侧栏项目「{name}」及当前账号下关联的 {count} 个会话？':'Delete “{name}” from the sidebar and its {count} linked chats in this profile?',
+  '工程目录、项目图谱和记忆会保留。':'The project directory, graph and memory will be kept.',
+  '此项目有 {count} 个已启用的定时任务，后续运行会创建新的会话。':'This project has {count} enabled scheduled tasks. Future runs will create new chats.',
   '更多会话操作':'More chat actions',
   '会话操作':'Chat actions',
   '分享会话':'Share chat',

@@ -71,13 +71,40 @@ export class Desktop {
     return updateSettings({...defaults},stored)
   }
   private projectPaths(sessions=this.store.navigationSessions(this.owner)):string[] {
-    return [...new Set([...sessions.map(s=>s.workspace),this.store.pref('workspace/'+this.owner+'/draft'),...JSON.parse(this.store.pref('projects/'+this.owner,'[]'))].filter(Boolean))]
+    return [...new Set([...sessions.map(s=>s.workspace),this.store.pref(this.draftWorkspaceKey),...JSON.parse(this.store.pref('projects/'+this.owner,'[]'))].filter(Boolean))]
   }
   private rememberProject(path:string) {
     const paths:string[]=JSON.parse(this.store.pref('projects/'+this.owner,'[]'))
     if(!paths.includes(path)) this.store.setPref('projects/'+this.owner,JSON.stringify([...paths,path]))
   }
-  private get workspaceKey() { return 'workspace/' + this.owner + '/' + (this.selected || 'draft') }
+  private get projectAliases():Record<string,string> {
+    return JSON.parse(this.store.pref('projectAliases/'+this.owner,'{}'))
+  }
+  private get draftWorkspaceKey() {return 'draftWorkspace/'+this.owner}
+  private startDraft(path:string) {
+    const previous=this.store.pref(this.draftWorkspaceKey)
+    if(previous)this.rememberProject(previous)
+    if(path)this.rememberProject(path)
+    this.store.setPref('selected/'+this.owner,'')
+    this.store.setPref(this.draftWorkspaceKey,path)
+  }
+  private async chooseWorkspace(asNew:boolean, known?:string) {
+    const owner=this.owner, selected=this.selected, previous=this.workspace
+    if(known!==undefined&&!this.projectPaths().includes(known)) throw new Error('未找到项目')
+    const chosen=known??await this.io.chooseFolder()
+    if(!chosen)return
+    const path=await realpath(chosen)
+    if(owner!==this.owner||selected!==this.selected||previous!==this.workspace||this.flight) throw new Error('会话已切换，请重新选择项目')
+    if(known!==undefined&&!this.projectPaths().includes(known))throw new Error('未找到项目')
+    if(!asNew&&path===previous)return
+    this.store.transaction(()=>{
+      if(asNew||!selected||previous){this.startDraft(path);return}
+      // A saved, unbound chat can acquire its first workspace (including after import).
+      this.rememberProject(path)
+      this.store.setPref(this.workspaceKey,path)
+    })
+  }
+  private get workspaceKey() { return this.selected ? 'workspace/' + this.owner + '/' + this.selected : this.draftWorkspaceKey }
   private get workspace() { return this.store.pref(this.workspaceKey) }
   private get permission():Permission {return this.store.pref('permission/'+this.owner+'/'+(this.selected||'draft'),'ask') as Permission}
   library() {
@@ -116,7 +143,7 @@ export class Desktop {
     }
     const sessions=this.store.navigationSessions(this.owner)
     return { profiles, profile: profiles.find(p => p.id === this.owner)!, selected, messages:messages.map(m=>m.attachments?{...m,attachments:m.attachments.map(({data,...a})=>a)}:m),
-      settings:this.settings,projects:this.projectPaths(sessions),foldedProjects:JSON.parse(this.store.pref('foldedProjects/'+this.owner,'[]')),
+      settings:this.settings,projects:this.projectPaths(sessions),projectAliases:this.projectAliases,foldedProjects:JSON.parse(this.store.pref('foldedProjects/'+this.owner,'[]')),
       permission:this.permission,collapsedTools:this.store.pref('toolsCollapsed')==='true',skills:this.skills.list(),
       schedules:this.schedules.all().filter(t=>t.owner===this.owner),context:JSON.parse(this.store.pref('context/'+this.owner+'/'+selected,'null'))??undefined,
       sessions, workspace: this.workspace, memory: this.store.memory(this.owner,this.workspace),
@@ -195,24 +222,57 @@ export class Desktop {
     return session
   }
   async act(command: Command): Promise<string | undefined> {
-    if (this.flight && !['cancel','approve','collapseTools','browser','revealLibrary','settings','foldProject','shareSession','renameSession','deleteSession'].includes(command.type)) throw new Error('请先停止本轮生成')
+    if (this.flight && !['cancel','approve','collapseTools','browser','revealLibrary','settings','foldProject','shareSession','renameSession','deleteSession','renameProject','deleteProject'].includes(command.type)) throw new Error('请先停止本轮生成')
     switch (command.type) {
-      case 'new': this.store.setPref('selected/' + this.owner,''); break
+      case 'new': this.store.transaction(()=>this.startDraft(''));break
       case 'settings': {
         const next=updateSettings(this.settings,command.patch)
         this.store.setPref('appSettings',JSON.stringify(next));this.io.preferences?.(next);break
       }
       case 'foldProject': {
+        if(!this.projectPaths().includes(command.path))throw new Error('未找到项目')
         const key='foldedProjects/'+this.owner,folded=new Set<string>(JSON.parse(this.store.pref(key,'[]')))
         if(folded.has(command.path))folded.delete(command.path);else folded.add(command.path)
         this.store.setPref(key,JSON.stringify([...folded]));break
       }
-      case 'projectChat': {
-        if(command.path&&!this.projectPaths().includes(command.path)) throw new Error('未找到项目')
-        const chosen=command.path||await this.io.chooseFolder()
-        if(!chosen)break
-        const path=await realpath(chosen)
-        this.store.transaction(()=>{this.rememberProject(path);this.store.setPref('selected/'+this.owner,'');this.store.setPref(this.workspaceKey,path)})
+      case 'projectChat': await this.chooseWorkspace(true,command.path);break
+      case 'renameProject':
+      case 'deleteProject': {
+        const target=command.target
+        if(!target?.path||target.owner!==this.owner)throw new Error('未找到项目')
+        const {path,owner}=target
+        this.store.transaction(()=>{
+          const chats=this.store.navigationSessions(owner)
+          if(!this.projectPaths(chats).includes(path))throw new Error('未找到项目')
+          const aliases=this.projectAliases
+          if(command.type==='renameProject'){
+            const name=typeof command.name==='string'?command.name.trim():''
+            if(!name)throw new Error('请输入项目显示名称')
+            if(name===basename(path))delete aliases[path]
+            else aliases[path]=name
+            this.rememberProject(path)
+          }else{
+            if(command.confirmed!==true)throw new Error('请先确认删除项目')
+            const ids=new Set(chats.filter(c=>c.workspace===path).map(c=>c.id))
+            if(!Array.isArray(command.sessionIds)||command.sessionIds.length!==ids.size||new Set(command.sessionIds).size!==ids.size||!command.sessionIds.every(id=>ids.has(id)))
+              throw new Error('关联会话已变化，请重新确认')
+            if([...this.traces.values()].some(t=>t.owner===owner&&ids.has(t.session)))throw new Error('项目中有会话正在运行，请结束后再删除')
+            const selectedRemoved=ids.has(this.selected)
+            this.schedules.unlinkResults(owner,ids)
+            for(const id of ids)this.store.deleteSessionRows(owner,id)
+            const draft=this.store.pref(this.draftWorkspaceKey)
+            if(selectedRemoved||draft===path){
+              if(draft&&draft!==path)this.rememberProject(draft)
+              this.store.setPref(this.draftWorkspaceKey,'')
+            }
+            for(const key of ['projects/'+owner,'foldedProjects/'+owner]){
+              const paths:string[]=JSON.parse(this.store.pref(key,'[]'))
+              this.store.setPref(key,JSON.stringify(paths.filter(p=>p!==path)))
+            }
+            delete aliases[path]
+          }
+          this.store.setPref('projectAliases/'+owner,JSON.stringify(aliases))
+        })
         break
       }
       case 'open':
@@ -235,7 +295,7 @@ export class Desktop {
         this.store.transaction(() => {
           const path = this.store.pref('workspace/' + this.owner + '/' + session.id)
           if (path) this.rememberProject(path)
-          this.schedules.unlinkResult(this.owner, session.id)
+          this.schedules.unlinkResults(this.owner, new Set([session.id]))
           this.store.deleteSessionRows(this.owner, session.id)
         })
         break
@@ -254,17 +314,10 @@ export class Desktop {
       }
       case 'model': this.selectModel(command.id); break
       case 'saveModel': this.config.saveModel(command.config); this.selectModel(command.config.id); return '模型配置已保存'
-      case 'workspace': {
-        const folder = await this.io.chooseFolder()
-        if (folder) {
-          const path = await realpath(folder)
-          this.rememberProject(path)
-          this.store.setPref(this.workspaceKey,path)
-          this.store.setPref('workspace/' + this.owner + '/draft',path)
-        }
-        break
-      }
-      case 'detach': this.store.setPref(this.workspaceKey,''); this.store.setPref('workspace/' + this.owner + '/draft',''); break
+      case 'workspace': await this.chooseWorkspace(false);break
+      case 'detach':
+        if(this.selected)throw new Error('只有新会话可以解除项目关联')
+        this.store.transaction(()=>this.startDraft(''));break
       case 'memory':
         if (command.text.length > 8000) throw new Error('记忆最多 8000 字符')
         this.store.saveMemory(this.owner,this.workspace,command.text); return '记忆已保存'

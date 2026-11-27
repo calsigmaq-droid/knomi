@@ -31,6 +31,19 @@ export class Store {
       INSERT OR IGNORE INTO profiles VALUES ('me','me');
     `)
     if(!this.db.prepare('PRAGMA table_info(messages)').all().some(c=>c.name==='extras')) this.db.exec("ALTER TABLE messages ADD COLUMN extras TEXT NOT NULL DEFAULT '{}'")
+    // Previous versions shared the draft workspace key with a possible imported session ID "draft".
+    if (this.pref('migration/draftWorkspace/v1') !== '1') this.transaction(() => {
+      this.db.exec(`
+        INSERT OR IGNORE INTO preferences(key,value)
+        SELECT 'draftWorkspace/' || p.id, w.value FROM profiles p
+        JOIN preferences w ON w.key = 'workspace/' || p.id || '/draft';
+        DELETE FROM preferences WHERE key IN (
+          SELECT 'workspace/' || p.id || '/draft' FROM profiles p
+          WHERE NOT EXISTS (SELECT 1 FROM sessions s WHERE s.owner=p.id AND s.id='draft')
+        );
+      `)
+      this.setPref('migration/draftWorkspace/v1','1')
+    })
   }
 
   close() { this.db.close() }
