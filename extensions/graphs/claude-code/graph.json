@@ -1,0 +1,460 @@
+{
+  "version": 1,
+  "revision": 1,
+  "updated": 1795737600000,
+  "nodes": [
+    {
+      "id": "project",
+      "label": "claude-code",
+      "kind": "project",
+      "description": "本图记录参考目录中可检查的插件、注册入口与宿主 API 引用。核心产品内部的执行路径超出这份快照的证据范围。",
+      "evidence": [
+        "README.md"
+      ]
+    },
+    {
+      "id": "component:scripts",
+      "label": "scripts",
+      "kind": "component",
+      "description": "用于维护参考仓库的脚本，与产品运行时的插件入口分开组织。",
+      "evidence": [
+        "scripts"
+      ]
+    },
+    {
+      "id": "component:examples/hooks",
+      "label": "examples/hooks",
+      "kind": "component",
+      "description": "钩子示例展示如何在宿主事件发生时接收并检查传入数据。",
+      "evidence": [
+        "examples/hooks"
+      ]
+    },
+    {
+      "id": "component:mods/types",
+      "label": "mods/types",
+      "kind": "component",
+      "description": "扩展可以引用的宿主类型声明，可在这里核对事件名称、参数与返回契约。",
+      "evidence": [
+        "mods/types"
+      ]
+    },
+    {
+      "id": "component:mods/agents-md",
+      "label": "mods/agents-md",
+      "kind": "component",
+      "description": "从项目目录读取适用的说明文件，并把它们与当前上下文关联。",
+      "evidence": [
+        "mods/agents-md/.claude-plugin/plugin.json",
+        "mods/agents-md",
+        "mods/agents-md/README.md"
+      ]
+    },
+    {
+      "id": "component:mods/diff",
+      "label": "mods/diff",
+      "kind": "component",
+      "description": "把会话中的编辑与工作树变化关联起来，为差异面板提供按文件和区块查看的内容。",
+      "evidence": [
+        "mods/diff/.claude-plugin/plugin.json",
+        "mods/diff",
+        "mods/diff/README.md"
+      ]
+    },
+    {
+      "id": "component:mods/easel",
+      "label": "mods/easel",
+      "kind": "component",
+      "description": "使用图表节点呈现结构化数据，使数值结果可以在会话中直接阅读。",
+      "evidence": [
+        "mods/easel/.claude-plugin/plugin.json",
+        "mods/easel",
+        "mods/easel/README.md"
+      ]
+    },
+    {
+      "id": "component:mods/hipaa-default",
+      "label": "mods/hipaa-default",
+      "kind": "component",
+      "description": "检查适用于受管环境的工具访问规则。",
+      "evidence": [
+        "mods/hipaa-default/.claude-plugin/plugin.json",
+        "mods/hipaa-default",
+        "mods/hipaa-default/README.md"
+      ]
+    },
+    {
+      "id": "component:mods/privacy",
+      "label": "mods/privacy",
+      "kind": "component",
+      "description": "在工具调用链中识别涉及账号身份信息的外发参数。",
+      "evidence": [
+        "mods/privacy/.claude-plugin/plugin.json",
+        "mods/privacy",
+        "mods/privacy/README.md"
+      ]
+    },
+    {
+      "id": "component:mods/sec-default",
+      "label": "mods/sec-default",
+      "kind": "component",
+      "description": "在组织策略和个人安装的扩展之间执行权限检查。",
+      "evidence": [
+        "mods/sec-default/.claude-plugin/plugin.json",
+        "mods/sec-default",
+        "mods/sec-default/README.md"
+      ]
+    },
+    {
+      "id": "component:mods/telemetry",
+      "label": "mods/telemetry",
+      "kind": "component",
+      "description": "接收宿主遥测事件并按配置处理记录。",
+      "evidence": [
+        "mods/telemetry/.claude-plugin/plugin.json",
+        "mods/telemetry",
+        "mods/telemetry/README.md"
+      ]
+    },
+    {
+      "id": "entry:mods/agents-md/hooks/register.ts",
+      "label": "register.ts",
+      "kind": "entry",
+      "description": "由对应插件的 hooks.json 声明的注册入口。通过此模块追踪事件处理和宿主接口依赖。",
+      "evidence": [
+        "mods/agents-md/hooks/register.ts",
+        "mods/agents-md/hooks/hooks.json"
+      ]
+    },
+    {
+      "id": "entry:mods/diff/hooks/register.ts",
+      "label": "register.ts",
+      "kind": "entry",
+      "description": "由对应插件的 hooks.json 声明的注册入口。通过此模块追踪事件处理和宿主接口依赖。",
+      "evidence": [
+        "mods/diff/hooks/register.ts",
+        "mods/diff/hooks/hooks.json"
+      ]
+    },
+    {
+      "id": "entry:mods/easel/hooks/register.ts",
+      "label": "register.ts",
+      "kind": "entry",
+      "description": "由对应插件的 hooks.json 声明的注册入口。通过此模块追踪事件处理和宿主接口依赖。",
+      "evidence": [
+        "mods/easel/hooks/register.ts",
+        "mods/easel/hooks/hooks.json"
+      ]
+    },
+    {
+      "id": "entry:mods/hipaa-default/hooks/register.ts",
+      "label": "register.ts",
+      "kind": "entry",
+      "description": "由对应插件的 hooks.json 声明的注册入口。通过此模块追踪事件处理和宿主接口依赖。",
+      "evidence": [
+        "mods/hipaa-default/hooks/register.ts",
+        "mods/hipaa-default/hooks/hooks.json"
+      ]
+    },
+    {
+      "id": "entry:mods/privacy/hooks/register.ts",
+      "label": "register.ts",
+      "kind": "entry",
+      "description": "由对应插件的 hooks.json 声明的注册入口。通过此模块追踪事件处理和宿主接口依赖。",
+      "evidence": [
+        "mods/privacy/hooks/register.ts",
+        "mods/privacy/hooks/hooks.json"
+      ]
+    },
+    {
+      "id": "entry:mods/sec-default/hooks/register.ts",
+      "label": "register.ts",
+      "kind": "entry",
+      "description": "由对应插件的 hooks.json 声明的注册入口。通过此模块追踪事件处理和宿主接口依赖。",
+      "evidence": [
+        "mods/sec-default/hooks/register.ts",
+        "mods/sec-default/hooks/hooks.json"
+      ]
+    },
+    {
+      "id": "entry:mods/telemetry/hooks/register.ts",
+      "label": "register.ts",
+      "kind": "entry",
+      "description": "由对应插件的 hooks.json 声明的注册入口。通过此模块追踪事件处理和宿主接口依赖。",
+      "evidence": [
+        "mods/telemetry/hooks/register.ts",
+        "mods/telemetry/hooks/hooks.json"
+      ]
+    },
+    {
+      "id": "dep:claude-code",
+      "label": "claude-code",
+      "kind": "dependency",
+      "description": "插件源码引用的宿主接口名称，接口契约与类型可交叉核对。",
+      "evidence": [
+        "mods/agents-md/hooks/register.ts"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "project",
+      "to": "component:scripts",
+      "relation": "包含",
+      "evidence": "scripts"
+    },
+    {
+      "from": "project",
+      "to": "component:examples/hooks",
+      "relation": "包含",
+      "evidence": "examples/hooks"
+    },
+    {
+      "from": "project",
+      "to": "component:mods/types",
+      "relation": "包含",
+      "evidence": "mods/types"
+    },
+    {
+      "from": "project",
+      "to": "component:mods/agents-md",
+      "relation": "包含",
+      "evidence": "mods/agents-md"
+    },
+    {
+      "from": "project",
+      "to": "component:mods/diff",
+      "relation": "包含",
+      "evidence": "mods/diff"
+    },
+    {
+      "from": "project",
+      "to": "component:mods/easel",
+      "relation": "包含",
+      "evidence": "mods/easel"
+    },
+    {
+      "from": "project",
+      "to": "component:mods/hipaa-default",
+      "relation": "包含",
+      "evidence": "mods/hipaa-default"
+    },
+    {
+      "from": "project",
+      "to": "component:mods/privacy",
+      "relation": "包含",
+      "evidence": "mods/privacy"
+    },
+    {
+      "from": "project",
+      "to": "component:mods/sec-default",
+      "relation": "包含",
+      "evidence": "mods/sec-default"
+    },
+    {
+      "from": "project",
+      "to": "component:mods/telemetry",
+      "relation": "包含",
+      "evidence": "mods/telemetry"
+    },
+    {
+      "from": "component:mods/agents-md",
+      "to": "entry:mods/agents-md/hooks/register.ts",
+      "relation": "入口",
+      "evidence": "mods/agents-md/hooks/hooks.json"
+    },
+    {
+      "from": "component:mods/diff",
+      "to": "entry:mods/diff/hooks/register.ts",
+      "relation": "入口",
+      "evidence": "mods/diff/hooks/hooks.json"
+    },
+    {
+      "from": "component:mods/easel",
+      "to": "entry:mods/easel/hooks/register.ts",
+      "relation": "入口",
+      "evidence": "mods/easel/hooks/hooks.json"
+    },
+    {
+      "from": "component:mods/hipaa-default",
+      "to": "entry:mods/hipaa-default/hooks/register.ts",
+      "relation": "入口",
+      "evidence": "mods/hipaa-default/hooks/hooks.json"
+    },
+    {
+      "from": "component:mods/privacy",
+      "to": "entry:mods/privacy/hooks/register.ts",
+      "relation": "入口",
+      "evidence": "mods/privacy/hooks/hooks.json"
+    },
+    {
+      "from": "component:mods/sec-default",
+      "to": "entry:mods/sec-default/hooks/register.ts",
+      "relation": "入口",
+      "evidence": "mods/sec-default/hooks/hooks.json"
+    },
+    {
+      "from": "component:mods/telemetry",
+      "to": "entry:mods/telemetry/hooks/register.ts",
+      "relation": "入口",
+      "evidence": "mods/telemetry/hooks/hooks.json"
+    },
+    {
+      "from": "entry:mods/agents-md/hooks/register.ts",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/agents-md/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/agents-md/hooks/register.ts",
+      "to": "component:mods/agents-md",
+      "relation": "引用",
+      "evidence": "mods/agents-md/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/diff/hooks/register.ts",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/diff/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/diff/hooks/register.ts",
+      "to": "component:mods/diff",
+      "relation": "引用",
+      "evidence": "mods/diff/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/easel/hooks/register.ts",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/easel/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/easel/hooks/register.ts",
+      "to": "component:mods/easel",
+      "relation": "引用",
+      "evidence": "mods/easel/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/hipaa-default/hooks/register.ts",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/hipaa-default/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/hipaa-default/hooks/register.ts",
+      "to": "component:mods/hipaa-default",
+      "relation": "引用",
+      "evidence": "mods/hipaa-default/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/privacy/hooks/register.ts",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/privacy/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/privacy/hooks/register.ts",
+      "to": "component:mods/privacy",
+      "relation": "引用",
+      "evidence": "mods/privacy/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/sec-default/hooks/register.ts",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/sec-default/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/sec-default/hooks/register.ts",
+      "to": "component:mods/sec-default",
+      "relation": "引用",
+      "evidence": "mods/sec-default/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/telemetry/hooks/register.ts",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/telemetry/hooks/register.ts"
+    },
+    {
+      "from": "entry:mods/telemetry/hooks/register.ts",
+      "to": "component:mods/telemetry",
+      "relation": "引用",
+      "evidence": "mods/telemetry/hooks/register.ts"
+    },
+    {
+      "from": "component:mods/agents-md",
+      "to": "entry:mods/agents-md/hooks/register.ts",
+      "relation": "引用",
+      "evidence": "mods/agents-md/hooks/index.ts"
+    },
+    {
+      "from": "component:mods/diff",
+      "to": "entry:mods/diff/hooks/register.ts",
+      "relation": "引用",
+      "evidence": "mods/diff/hooks/index.ts"
+    },
+    {
+      "from": "component:mods/easel",
+      "to": "entry:mods/easel/hooks/register.ts",
+      "relation": "引用",
+      "evidence": "mods/easel/hooks/index.ts"
+    },
+    {
+      "from": "component:mods/hipaa-default",
+      "to": "entry:mods/hipaa-default/hooks/register.ts",
+      "relation": "引用",
+      "evidence": "mods/hipaa-default/hooks/index.ts"
+    },
+    {
+      "from": "component:mods/privacy",
+      "to": "entry:mods/privacy/hooks/register.ts",
+      "relation": "引用",
+      "evidence": "mods/privacy/hooks/index.ts"
+    },
+    {
+      "from": "component:mods/sec-default",
+      "to": "entry:mods/sec-default/hooks/register.ts",
+      "relation": "引用",
+      "evidence": "mods/sec-default/hooks/index.ts"
+    },
+    {
+      "from": "component:mods/telemetry",
+      "to": "entry:mods/telemetry/hooks/register.ts",
+      "relation": "引用",
+      "evidence": "mods/telemetry/hooks/index.ts"
+    },
+    {
+      "from": "component:mods/agents-md",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/agents-md/hooks/files/chain-root-of.ts"
+    },
+    {
+      "from": "component:mods/diff",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/diff/hooks/host/host.ts"
+    },
+    {
+      "from": "component:mods/easel",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/easel/hooks/answered-calls/answered-calls.ts"
+    },
+    {
+      "from": "component:mods/hipaa-default",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/hipaa-default/hooks/rules/blocked-tool.ts"
+    },
+    {
+      "from": "component:mods/sec-default",
+      "to": "dep:claude-code",
+      "relation": "引用",
+      "evidence": "mods/sec-default/hooks/admission-failure/admission-failure.ts"
+    }
+  ],
+  "coverage": "公开快照 102fafb · 按清单入口与可观察到的模块引用整理。"
+}

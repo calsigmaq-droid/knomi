@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect x="54" y="54" width="916" height="916" rx="205" fill="#245440"/>
+  <g fill="none" stroke="#c7d9af" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m386 380 112-108 123 74-112 108z"/>
+    <circle cx="386" cy="380" r="21" fill="#245440"/>
+    <circle cx="498" cy="272" r="21" fill="#245440"/>
+    <circle cx="621" cy="346" r="21" fill="#245440"/>
+    <circle cx="509" cy="454" r="21" fill="#245440"/>
+  </g>
+  <text x="512" y="685" text-anchor="middle" fill="#fffdf2" font-family="Georgia,serif" font-weight="bold" font-size="207">knomi</text>
+</svg>

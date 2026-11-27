@@ -1,0 +1,46 @@
+{
+  "name": "knomi",
+  "version": "0.4.0",
+  "description": "A local desktop coding agent with durable project graphs, developer memory and portable conversations.",
+  "author": {
+    "name": "caishiqian",
+    "email": "2509600157@qq.com"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/main.js",
+  "productName": "knomi",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "example:graph": "npm run build && node scripts/use-graph.mjs",
+    "package:source": "node scripts/source-release.mjs",
+    "test": "npm run build && node --disable-warning=ExperimentalWarning --test tests/core.test.mjs tests/features.test.mjs tests/settings.test.mjs tests/release.test.mjs",
+    "test:desktop": "npm run build && node tests/desktop.mjs && node tests/workbench.mjs && node --disable-warning=ExperimentalWarning tests/preferences-desktop.mjs && node tests/layout-desktop.mjs",
+    "package": "npm run build && node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@dagrejs/dagre": "^2.0.4",
+    "@electron/packager": "^19.0.0",
+    "@types/node": "22.14.1",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@xyflow/react": "^12.12.1",
+    "cheerio": "^1.1.2",
+    "electron": "45.5.0",
+    "es-module-lexer": "^1.7.0",
+    "esbuild": "^0.27.0",
+    "ipaddr.js": "^2.2.0",
+    "lucide-react": "^0.562.0",
+    "playwright-core": "^1.59.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "typescript": "5.9.3",
+    "yaml": "^2.9.1"
+  }
+}
